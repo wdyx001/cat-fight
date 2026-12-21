@@ -37,7 +37,6 @@
     "three": "^0.180.0"
   },
   "devDependencies": {
-    "@pinggy/pinggy": "^0.6.1",
     "@types/node": "^26.6.12",
     "@types/three": "^0.180.0",
     "concurrently": "^10.1.0",

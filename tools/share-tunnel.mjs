@@ -8,7 +8,21 @@
  * 断开后重新运行本脚本（或双击「分享公网.cmd」）会得到新链接。
  */
 const port = Number(process.argv[2] ?? 2567);
-const { pinggy } = await import("@pinggy/pinggy");
+
+// 这个通道工具不参与游戏运行，也不进生产依赖；本地已装在用户目录里，直接复用。
+// 如果换了电脑，点「分享公网.cmd」前先执行一次：npm i -D @pinggy/pinggy
+let pinggyModule;
+try {
+  pinggyModule = await import("@pinggy/pinggy");
+} catch {
+  try {
+    pinggyModule = await import("file:///C:/Users/jcydd/.tunnelmole/node_modules/@pinggy/pinggy/dist/index.js");
+  } catch {
+    console.error("找不到 @pinggy/pinggy。请先在项目目录执行：npm i -D @pinggy/pinggy");
+    process.exit(1);
+  }
+}
+const { pinggy } = pinggyModule;
 
 const tunnel = await pinggy.createTunnel({ forwarding: `localhost:${port}` });
 await tunnel.start();
