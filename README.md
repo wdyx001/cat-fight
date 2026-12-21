@@ -7,6 +7,11 @@
 | **3D《幸福花园》v0.3 单机 + 联机猫猫斗（garden3d）** | `/garden.html` | Three.js r180 + TypeScript + Vite + Colyseus（3D 房间） | **本次更新，可玩** |
 | 旧版 2D 大世界联机原型 v1.1 | `/index.html` | Phaser 3 + TypeScript + Colyseus | 保留，未删除 |
 
+> **公网固定网址（2026-12-21 开通）**：**https://catfight2026.serveousercontent.com/garden.html**
+> —— 本机服务器 + Serveo 免费账号预约子域名 + SSH 密钥隧道（`固定网址.cmd` / `tools/serveo-tunnel.ps1`，
+> 已加 Windows 开机自启；电脑关机时暂时打不开）。首次打开出现英文提示页点 **Continue to Site**。
+> 手机端固定横屏（竖屏显示「请把手机横过来」）。详见 `docs/公网分享说明.md`。
+
 > **v1.0（2026-12-21 凌晨）**：按用户给的参考视频 **BV1wX8d6gEb2 前 20 秒**（“老吴。啊囔囔囔囔…”）实测重做 Q / C：
 > - 拆解结果（频谱 + 自相关基频 + 语音识别 + 弹幕时间轴）：**「内个」= 约 0.25–1.75s 的 5 声连串短喵**，每声 ≈0.3s、
 >   基频 **250–300Hz**（近乎平直/略升）；**「老吴」= 2.85–3.5s / 4.5–7.8s / 7.9–9.1s 等处的长嚎**，每声 0.7–1.5s、
