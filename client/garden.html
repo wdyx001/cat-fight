@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#23402f" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>猫咪打架：幸福花园 · 3D 单机 / 联机</title>
+    <link rel="stylesheet" href="/src/garden.css" />
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas" tabindex="0"></canvas>
+      <div class="scene-vignette" aria-hidden="true"></div>
+      <div id="rotate-gate" class="rotate-gate" role="alertdialog" aria-modal="true" aria-labelledby="rotate-title">
+        <div class="rotate-card">
+          <div class="rotate-phone" aria-hidden="true"></div>
+          <b id="rotate-title">请把手机横过来</b>
+          <span>本游戏手机端固定横屏游玩。把手机横过来会自动进入；也可以点下面按钮尝试锁定横屏（Android Chrome 支持自动锁定，iPhone 需要手动旋转）。</span>
+          <button id="rotate-lock-btn" class="rotate-lock-btn" type="button">锁定横屏</button>
+        </div>
+      </div>
+
+      <!-- ============================= 开始 / 捏脸 ============================= -->
+      <section id="start-screen" class="start-screen">
+        <div class="start-card">
+          <div class="start-copy">
+            <div>
+              <div class="eyebrow">v1.0 · 单机 / 联机 · 自由视角 · 真猫嚎“老吴”+ 5 声连叫“内个”</div>
+              <h1 class="logo-title">
+                <span>猫咪打架</span>
+                <em>幸福花园</em>
+              </h1>
+              <p class="tagline">
+                先当一只猫：干饭、喝水、睡觉、拉撒、抽查小区居民的精神状态；
+                然后跟别的基米对视 1 秒，来一场“哈气防住 → 免费还一巴掌 → 满士气暴击”。
+              </p>
+              <div id="start-profile" class="start-profile hidden"></div>
+              <ul class="feature-list">
+                <li><b>3D 小区</b> 榕树广场、篮球场、菜市场、居民楼、猫窝</li>
+                <li><b>1 秒开战</b> 面对面站住，自动猫猫斗；没有 15 秒吵架</li>
+                <li><b>猫猫斗键位</b> Q 老吴（拉长的嗷呜）/ C 内个（连串喵喵）/ G 口香糖 / X 哈气 / F 出爪 / T 逃跑</li>
+                <li><b>猫生百态</b> 9 只 NPC 猫会吃喝睡、互相猫猫斗、给玩家叼鱼干；还有 8 位居民和一只柯基</li>
+                <li><b>神人日常</b> 居民抽查、随机事件、捏脸、第一人称爪子、本地战绩与专属称号</li>
+                <li><b>联机猫猫斗</b> 最多 12 人同房间；服务器权威判定对视开战、Q/C/G/X/F/T、缠斗与逃跑</li>
+              </ul>
+            </div>
+            <div class="start-foot">
+              <div class="control-mini">
+                <span><kbd>WASD</kbd> 移动</span>
+                <span><kbd>鼠标</kbd> 拖动 / 锁定转视角</span>
+                <span><kbd>E</kbd> 互动</span>
+                <span><kbd>V</kbd> 视角</span>
+                <span><kbd>X</kbd> 抽查居民</span>
+              </div>
+              <p class="source-note">
+                v1.0。场景 / 角色为原创程序化建模，BGM 与音效为合成；猫叫 / 呼噜 / 哈气 / 「老吴」/「内个」使用 Wikimedia Commons 的
+                真实猫咪录音（CC0 / 公有领域 / CC BY-SA 4.0，署名见 sounds/cats/CREDITS.md），不含任何视频原声或主播配音；
+                工作名《猫咪打架：幸福花园》，非官方作品。面子和战绩保存在本机浏览器；联机对战由本机服务器权威判定。
+              </p>
+            </div>
+          </div>
+
+          <div class="customizer">
+            <div class="preview-wrap">
+              <canvas id="preview-canvas" aria-label="猫咪外观预览"></canvas>
+              <div class="preview-badge">你的哈基米</div>
+              <div class="preview-random">
+                <button id="randomize-btn" class="mini-ghost" type="button">🎲 随机一只</button>
+              </div>
+              <div class="preview-ground"></div>
+            </div>
+
+            <div class="name-row">
+              <label for="cat-name">猫名</label>
+              <input id="cat-name" maxlength="8" autocomplete="off" placeholder="比如：小橘" />
+            </div>
+
+            <div id="customize-options" class="customize-options"></div>
+
+            <div class="difficulty-row">
+              <span class="opt-label">猫对手 AI</span>
+              <div id="difficulty-options" class="opt-chips"></div>
+              <span id="difficulty-hint" class="difficulty-hint"></span>
+            </div>
+
+            <button id="start-btn" class="start-btn" type="button">
+              <span>进入幸福花园 · 单机</span>
+              <b>开始猫生 →</b>
+            </button>
+            <button id="start-online-btn" class="start-btn online" type="button">
+              <span>🌐 联机猫猫斗</span>
+              <b>和真人 1 秒对视开打 →</b>
+            </button>
+            <p class="disclaimer">
+              所有猫、居民、小区、音效均为本项目原创占位 · 不付费变强 · 不抽卡 · 联机由本地服务器权威判定（最多 12 人）
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================= HUD ============================= -->
+      <div id="hud" class="hud hidden">
+        <div id="nameplates" class="nameplates"></div>
+
+        <section id="life-panel" class="life-panel">
+          <div class="life-head">
+            <div class="cat-avatar">🐱</div>
+            <div class="life-name">
+              <b id="hud-name">小橘</b>
+              <span id="hud-title">小区新面孔</span>
+            </div>
+            <div class="face-chip" title="面子：小区社会评价，不影响付费战力">
+              <span>面子</span>
+              <b id="face-value">20</b>
+            </div>
+          </div>
+          <div class="life-stats">
+            <div class="life-stat" title="饱食：吃东西回复">
+              <span>🍚</span>
+              <i><b id="life-hunger"></b></i>
+              <em id="life-hunger-num">82</em>
+            </div>
+            <div class="life-stat" title="水分：喝水回复">
+              <span>💧</span>
+              <i><b id="life-water"></b></i>
+              <em id="life-water-num">78</em>
+            </div>
+            <div class="life-stat" title="精力：睡觉 / 坐长椅回复">
+              <span>💤</span>
+              <i><b id="life-energy"></b></i>
+              <em id="life-energy-num">88</em>
+            </div>
+            <div class="life-stat" title="心情：互动、事件、胜负会改变">
+              <span>🔥</span>
+              <i><b id="life-mood"></b></i>
+              <em id="life-mood-num">70</em>
+            </div>
+            <div class="life-stat" title="便意：去草丛 / 猫砂解决">
+              <span>💩</span>
+              <i><b id="life-litter"></b></i>
+              <em id="life-litter-num">38</em>
+            </div>
+          </div>
+          <div class="life-hp-row">
+            <span>战意</span>
+            <div class="bar hp-self"><i id="life-hp"></i></div>
+            <b id="life-hp-text">105</b>
+            <span id="life-warn" class="life-warn"></span>
+          </div>
+        </section>
+
+        <div id="map-panel" class="map-panel">
+          <div class="map-frame">
+            <canvas id="minimap" width="168" height="168"></canvas>
+            <span class="map-north">N</span>
+          </div>
+          <div id="net-badge" class="net-badge hidden">联机中</div>
+          <div class="map-buttons">
+            <button id="view-btn" class="mini-btn" type="button" title="切换第一 / 第三人称（V）"><kbd>V</kbd> 视角</button>
+            <button id="mute-btn" class="mini-btn" type="button" title="音效 / 音乐开关（M）">🔊 音效</button>
+            <button id="event-btn" class="mini-btn" type="button" title="手动召唤一个随机神人事件（演示用，30 秒冷却）">🎲 事件</button>
+            <button id="help-btn" class="mini-btn" type="button" title="玩法说明 / 战绩称号">？说明</button>
+          </div>
+          <button id="mobile-menu-btn" class="mobile-menu-btn" type="button" aria-label="打开菜单">☰ 菜单</button>
+          <div id="mobile-menu" class="mobile-menu hidden">
+            <button class="mini-btn" data-mobile-action="view" type="button">👁 切换视角</button>
+            <button class="mini-btn" data-mobile-action="mute" type="button">🔊 音效</button>
+            <button class="mini-btn" data-mobile-action="event" type="button">🎲 随机事件</button>
+            <button class="mini-btn" data-mobile-action="help" type="button">？说明 / 战绩</button>
+          </div>
+        </div>
+
+        <div id="low-hp-vignette" class="low-hp-vignette"></div>
+
+        <div id="event-banner" class="event-banner hidden">
+          <span class="event-kicker">随机神人事件</span>
+          <b id="event-title">—</b>
+          <span id="event-desc">—</span>
+        </div>
+
+        <div id="center-banner" class="center-banner hidden">
+          <b id="center-banner-title">猫猫斗！</b>
+          <span id="center-banner-sub"></span>
+        </div>
+
+        <section id="battle-hud" class="battle-hud hidden">
+          <div class="fighter-card self">
+            <div class="fighter-top">
+              <span class="who">我</span>
+              <b id="battle-self-name">小橘</b>
+              <span id="battle-self-tag" class="fighter-tag">小区新面孔</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">战意</span>
+              <div class="bar hp-self"><i id="battle-self-hp"></i></div>
+              <span id="battle-self-hp-text" class="stat-value">105</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">士气</span>
+              <div class="bar morale self"><i id="battle-self-morale"></i></div>
+              <span id="battle-self-morale-text" class="stat-value">0</span>
+            </div>
+            <div class="fighter-bottom">
+              <div class="damage-card"><span>⚡</span>下爪伤害 ≈<b id="battle-self-damage">3</b></div>
+              <div class="flags">
+                <span id="battle-self-crit" class="flag crit hidden">下一巴掌必定暴击</span>
+                <span id="battle-self-counter" class="flag counter hidden">免费还他一巴掌 → 重拍</span>
+                <span id="battle-self-status" class="flag status hidden"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="vs-wrap">
+            <div class="vs-badge">猫猫斗</div>
+            <div class="fight-help">Q/C 攒士气 · X 哈气防反 · G 回血可打断<br />F 轻拍 / 长按举爪缠斗 · 长按 T 逃跑</div>
+          </div>
+
+          <div class="fighter-card enemy">
+            <div class="fighter-top">
+              <span class="who enemy">敌</span>
+              <b id="battle-enemy-name">陪练猫</b>
+              <span id="battle-enemy-tag" class="fighter-tag">广场常驻陪练</span>
+              <span class="escape-meta"><kbd>T</kbd> 长按逃跑 · 面子 <b id="battle-face">20</b></span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">战意</span>
+              <div class="bar hp-enemy"><i id="battle-enemy-hp"></i></div>
+              <span id="battle-enemy-hp-text" class="stat-value">105</span>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">士气</span>
+              <div class="bar morale enemy"><i id="battle-enemy-morale"></i></div>
+              <span id="battle-enemy-morale-text" class="stat-value">0</span>
+            </div>
+            <div class="fighter-bottom">
+              <div class="damage-card enemy"><span>⚡</span>下爪伤害 ≈<b id="battle-enemy-damage">3</b></div>
+              <div class="flags">
+                <span id="battle-enemy-crit" class="flag crit hidden">对方下一巴掌必定暴击</span>
+                <span id="battle-enemy-status" class="flag status hidden"></span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="grapple-ui" class="grapple-ui hidden">
+          <div class="grapple-title">疯狂连点！<span id="grapple-timer">3.0s</span></div>
+          <div class="grapple-counts">
+            <span class="grapple-side escape">挣脱</span>
+            <b id="grapple-self">0</b>
+            <span class="grapple-colon">:</span>
+            <b id="grapple-enemy">0</b>
+            <span class="grapple-side">挣脱</span>
+          </div>
+          <div class="grapple-bar"><i id="grapple-fill"></i></div>
+          <div class="grapple-hint"><kbd>F</kbd> 狂点！连按得越快，甩得越远</div>
+        </section>
+
+        <div id="prompt" class="prompt hidden"><kbd>E</kbd><span id="prompt-text">互动</span></div>
+        <div id="resident-hint" class="resident-hint hidden"><kbd>X</kbd><span id="resident-hint-text">抽查精神状态</span></div>
+
+        <div id="interact-progress" class="interact-progress hidden">
+          <span id="interact-label">干饭中…</span>
+          <div class="bar"><i id="interact-fill"></i></div>
+        </div>
+
+        <div id="toasts" class="toasts"></div>
+
+        <div id="hotkeys" class="hotkeys">
+          <div class="hotkey-top">
+            <button class="key t" data-action="t" type="button" aria-label="长按 T 逃跑">
+              <span class="keycap">T</span>
+              <span class="keyname">逃跑</span>
+            </button>
+            <span class="hotkey-hint" id="hotkey-hint">探索中 · 战斗中解锁 Q/C/G/F/T</span>
+          </div>
+          <div class="hotkey-row">
+            <button class="key q" data-action="q" type="button"><span class="keycap">Q</span><span class="keyname">老吴</span></button>
+            <button class="key c" data-action="c" type="button"><span class="keycap">C</span><span class="keyname">内个</span></button>
+            <button class="key g" data-action="g" type="button"><span class="keycap">G</span><span class="keyname">口香糖</span></button>
+            <button class="key x" data-action="x" type="button"><span class="keycap">X</span><span class="keyname" id="x-key-name">哈气</span></button>
+            <button class="key f" data-action="f" type="button"><span class="keycap">F</span><span class="keyname" id="f-key-name">轻拍</span></button>
+          </div>
+        </div>
+
+        <div id="hint-bar" class="hint-bar">
+          <span><kbd>WASD</kbd> 移动</span>
+          <span><kbd>鼠标</kbd> 拖动 / 锁定转视角</span>
+          <span><kbd>R</kbd> 镜头回正</span>
+          <span><kbd>E</kbd> 互动</span>
+          <span><kbd>V</kbd> 第一 / 第三人称</span>
+          <span><kbd>X</kbd> 抽查居民</span>
+          <span><kbd>M</kbd> 全部静音</span>
+          <span><kbd>N</kbd> 语音开关</span>
+          <span><kbd>H</kbd> 说明</span>
+        </div>
+
+        <div id="pointer-hint" class="pointer-hint hidden">拖动画面转视角 · 单击可锁定鼠标 · R 镜头回正 · Esc 释放</div>
+
+        <div id="fight-shake" class="screen-flash"></div>
+
+        <div id="down-overlay" class="down-overlay hidden">
+          <b>你被拍飞了！</b>
+          <span id="down-sub">3 秒后自己爬起来…</span>
+        </div>
+      </div>
+
+      <!-- ============================= 帮助 ============================= -->
+      <div id="help-overlay" class="help-overlay hidden">
+        <div class="help-card">
+          <button id="help-close" class="help-close" type="button">×</button>
+          <div class="eyebrow">幸福花园生存手册</div>
+          <h2>当一只体面的小区猫</h2>
+          <div class="help-grid">
+            <div>
+              <h3>探索</h3>
+              <p><kbd>WASD</kbd> 移动 · <kbd>鼠标</kbd> 按住拖动（左键 / 右键）或单击锁定鼠标转视角 · <kbd>R</kbd> 镜头回正 · <kbd>V</kbd> 切换第一 / 第三人称</p>
+              <p>战斗中也能拖动环绕镜头；手动转动后 1.6 秒不抢镜头，之后自动慢慢转回正对对手。手机在画面上拖动即可转视角。</p>
+              <p><kbd>E</kbd> 干饭 / 喝水 / 睡觉 / 草丛方便 / 坐长椅 / 看公告</p>
+              <p><kbd>X</kbd> 对附近居民哈气，随机抽查精神状态</p>
+              <p><kbd>M</kbd> 全部静音（音效 + 音乐 + 语音） · <kbd>N</kbd> 语音单独开关 · <kbd>H</kbd> 随时打开本说明 · <kbd>Esc</kbd> 释放鼠标 / 关闭本面板</p>
+            </div>
+            <div>
+              <h3>猫猫斗</h3>
+              <p>两只猫面对面盯着看 <b>1 秒</b> 自动开战；转身、走开、移动都会取消读数。</p>
+              <p><kbd>Q</kbd> 老吴：快、少 · <kbd>C</kbd> 内个：慢、多，读条可被哈气打断。</p>
+              <p><b>「老吴」</b>是一声真实猫嚎（约 1.1–1.6 秒、基频 240–370Hz 的起伏长嚎，像在喊“嗷呜—— / 老吴”）；<b>「内个」</b>是 5 声降速的真实短猫叫连在一起（每声 0.29 秒、约 290Hz），像“内个内个内个内个内个”。两者都是<b>真实猫叫录音</b>，不是人声；被打断会立刻停声。</p>
+              <p><kbd>X</kbd> 哈气：防住 / 打断施法，成功后 <kbd>F</kbd> 变重拍。</p>
+              <p><kbd>G</kbd> 口香糖：回 28 战意，可被打断。</p>
+              <p><kbd>F</kbd> 轻拍；满士气下一巴掌必暴击；长按举爪不松手进入缠斗，再狂点 F。</p>
+              <p><kbd>T</kbd> 长按 1.5 秒逃跑，掉面子。</p>
+              <p>小区里的猫会自己干饭、喝水、睡猫窝，也会互相看不顺眼打起来；你饿的时候它们还会叼鱼干来。</p>
+              <p><b>对手 AI 强度</b>：开始界面可选 轻松 / 标准 / 困难；默认「标准」已把旧版 AI 数值下调约 20%。</p>
+              <p><b>联机猫猫斗</b>：开始界面点「🌐 联机猫猫斗」进入同一个花园（最多 12 人），彼此对视 1 秒由服务器判定开战，Q/C/G/X/F/T 与缠斗全部走服务器权威。</p>
+            </div>
+            <div>
+              <h3>战绩与称号</h3>
+              <div id="career-stats" class="career-stats"></div>
+              <div id="career-titles" class="career-titles"></div>
+            </div>
+          </div>
+          <p class="help-tip">
+            生活状态低不会立刻死亡，只会让你跑得慢一点、攒士气少一点；去吃饭、喝水、睡猫窝就能恢复。
+            面子和战绩会自动保存在本机浏览器里。
+          </p>
+          <div class="help-actions">
+            <button id="voice-btn" class="mini-ghost" type="button">🗣 语音：开</button>
+            <button id="help-event-btn" class="mini-ghost" type="button">🎲 召唤随机神人事件</button>
+            <button id="help-reset-btn" class="mini-ghost danger" type="button">↺ 重开猫生（清空面子与战绩）</button>
+          </div>
+          <p class="help-tip">
+            语音开关只控制人声：居民台词 / 小区广播（<kbd>M</kbd> 为全部静音）。「老吴」「内个」是真实猫叫，和猫叫 / 音效一样不受此开关影响。
+          </p>
+        </div>
+      </div>
+
+      <!-- ============================= 触屏 ============================= -->
+      <div id="touch-ui" class="touch-ui">
+        <div id="touch-stick" class="touch-stick">
+          <div id="touch-knob" class="touch-knob"></div>
+        </div>
+        <div class="touch-actions">
+          <button id="touch-interact" class="touch-btn" type="button">E 互动</button>
+          <button id="touch-view" class="touch-btn" type="button">V 视角</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/garden/main.ts"></script>
+  </body>
+</html>

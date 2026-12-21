@@ -1,0 +1,50 @@
+{
+  "name": "cat-fight-prototype",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "猫咪打架：v1.1 2D 大世界联机原型 + 3D 幸福花园 P0 单机（Phaser 3 / Three.js / Colyseus）",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,green \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:client": "vite --config vite.config.ts",
+    "dev:garden": "vite --config vite.config.ts --open /garden.html",
+    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:unit": "vitest run tests/gameSim.test.ts",
+    "test:integration": "vitest run tests/integration.test.ts",
+    "test:browser-smoke": "node tests/browser-smoke.mjs",
+    "test:e2e": "node tests/browser-e2e.mjs",
+    "test:garden": "node tests/garden-smoke.mjs",
+    "test:garden:mobile": "node tests/garden-mobile.mjs",
+    "test:garden:v02": "node tests/garden-v02.mjs",
+    "test:garden:online": "node tests/garden-online.mjs",
+    "test:garden:camera": "node tests/garden-camera.mjs",
+    "test:garden:audio": "node tests/garden-audio.mjs",
+    "start": "tsx server/index.ts"
+  },
+  "dependencies": {
+    "@colyseus/core": "0.16.22",
+    "@colyseus/schema": "3.0.76",
+    "@colyseus/ws-transport": "0.16.5",
+    "colyseus.js": "0.16.22",
+    "phaser": "^3.90.0",
+    "three": "^0.180.0"
+  },
+  "devDependencies": {
+    "@pinggy/pinggy": "^0.6.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.180.0",
+    "concurrently": "^10.1.0",
+    "playwright-core": "^1.66.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+artifacts/
+.render-profile/
+.tmp-*
+*.log
+.DS_Store

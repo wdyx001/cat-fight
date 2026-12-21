@@ -1,0 +1,13 @@
+# Render Blueprint：把整个项目（静态页面 + Colyseus WebSocket 服务器）部署成一个
+# 固定网址的 Web Service。用法见 docs/部署固定网址.md。
+services:
+  - type: web
+    name: cat-fight-happy-garden
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#20352b" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>猫咪打架 · 大世界联机原型</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <div id="game-root"></div>
+
+      <div id="join-overlay" class="join-overlay">
+        <div class="join-card">
+          <div class="logo">🐱 猫咪打架</div>
+          <p class="subtitle">大世界联机原型 v1.1 · 8–16 只猫 · 20Hz 服务器</p>
+          <label class="name-label" for="name-input">猫咪昵称</label>
+          <input id="name-input" class="name-input" maxlength="16" placeholder="比如：橘子" autocomplete="off" />
+          <button id="join-btn" class="join-btn" type="button">加入大世界</button>
+          <a class="garden-link" href="/garden.html">🐱 试试 3D《幸福花园》P0 单机 →</a>
+          <p id="join-status" class="join-status"></p>
+          <div class="join-help">
+            <div><b>WASD / 方向键</b> 移动</div>
+            <div><b>E</b> 互动 / 确认 · <b>R</b> 拒绝 / 离开 / 脱战</div>
+            <div><b>J</b> 内个 / 轻拍 · <b>K</b> 哈气 / 重拍 · <b>L</b> 老吴</div>
+            <div><b>空格</b> 缠斗连点 · <b>1 / 2 / 3</b> 蓄势 30 / 60 / 90</div>
+            <div><b>鼠标</b> 瞄准 · <b>左键</b> 轻拍 / 连点 · <b>右键</b> 重拍 · <b>X</b> 表情</div>
+          </div>
+          <p class="tiny">
+            原型说明：炸毛状态体型放大、连段、控制与缠斗倒计时全部由服务器权威判定。可开两个浏览器窗口或两台设备测试。
+          </p>
+        </div>
+      </div>
+
+      <div id="hud" class="hud hidden">
+        <section class="panel self-panel">
+          <div class="self-head">
+            <span id="self-name">—</span>
+            <span id="self-state" class="badge">探索</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">HP</span>
+            <div class="bar"><span id="hp-fill" class="fill hp"></span></div>
+            <span id="hp-text" class="bar-text">100</span>
+          </div>
+          <div class="bar-row">
+            <span class="bar-label">气</span>
+            <div class="bar"><span id="qi-fill" class="fill qi"></span></div>
+            <span id="qi-text" class="bar-text">0</span>
+          </div>
+          <div id="self-buffs" class="line"></div>
+        </section>
+
+        <section id="duel-panel" class="panel duel-panel hidden">
+          <div class="duel-head">
+            <span id="duel-stage">—</span>
+            <span id="duel-timer">—</span>
+          </div>
+          <div class="duel-versus">
+            <span id="duel-self-name">你</span>
+            <span class="vs">VS</span>
+            <span id="duel-opp-name">对方</span>
+          </div>
+          <div class="opp-bars">
+            <div class="bar-row">
+              <span class="bar-label">HP</span>
+              <div class="bar"><span id="opp-hp-fill" class="fill hp"></span></div>
+              <span id="opp-hp-text" class="bar-text"></span>
+            </div>
+            <div class="bar-row">
+              <span class="bar-label">气</span>
+              <div class="bar"><span id="opp-qi-fill" class="fill qi"></span></div>
+              <span id="opp-qi-text" class="bar-text"></span>
+            </div>
+          </div>
+          <div id="duel-flags" class="flags"></div>
+          <div id="grapple-box" class="grapple-box hidden">
+            <div class="grapple-head">
+              <span id="grapple-self-name">你</span>
+              <span id="grapple-self-count" class="grapple-count">0</span>
+              <span class="colon">:</span>
+              <span id="grapple-opp-count" class="grapple-count">0</span>
+              <span id="grapple-opp-name">对方</span>
+            </div>
+            <div class="bar grapple"><span id="grapple-fill" class="fill grapple"></span></div>
+            <div id="grapple-hint" class="grapple-hint">疯狂点 J / 空格 / 鼠标左键！</div>
+            <div id="grapple-timer" class="grapple-timer"></div>
+          </div>
+        </section>
+
+        <section class="panel status-panel">
+          <div class="conn">
+            <span id="conn-dot" class="dot"></span>
+            <span id="conn-text">连接中</span>
+          </div>
+          <div id="room-info" class="room-info">房间 —</div>
+          <div class="help-line">WASD 移动 · E 互动/确认 · R 拒绝/离开/脱战</div>
+          <div class="help-line">J 内个/轻拍 · K 哈气/重拍 · L 老吴 · 空格 连点</div>
+          <div class="help-line">1/2/3 蓄势 30/60/90 · 鼠标瞄准 · X 表情</div>
+          <button id="mute-btn" class="mini-btn" type="button">🔊 音效</button>
+        </section>
+
+        <div id="action-bar" class="action-bar"></div>
+        <div id="center-message" class="center-message hidden"></div>
+        <div id="event-log" class="event-log"></div>
+        <div id="toast-layer" class="toast-layer"></div>
+      </div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
