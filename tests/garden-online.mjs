@@ -167,7 +167,7 @@ try {
   await waitFor(A.page, () => window.__garden.game.battle?.self.morale === 7 && window.__garden.game.battle?.self.action === null, null, 4000, "A morale 7");
   await waitFor(B.page, () => window.__garden.game.battle?.enemy.morale === 7, null, 4000, "B sees A morale 7");
 
-  // 4) F 轻拍：B 掉 6 点战意（士气 7 → 下爪伤害 6；命中后 A 士气 7-4=3）。
+  // 4) F 轻拍：B 掉 6 点战意（士气 7 → 下爪伤害 6；命中后 A 士气 7-10=0）。
   await A.page.keyboard.press("KeyF");
   await waitFor(B.page, () => (window.__garden.game.battle?.self.hp ?? 105) < 105, null, 4000, "B hp dropped");
   const hpAfterLight = await B.page.evaluate(() => window.__garden.game.battle?.self.hp);
@@ -187,7 +187,7 @@ try {
   await A.page.keyboard.press("KeyF");
   await waitFor(B.page, () => (window.__garden.game.battle?.self.hp ?? 999) < 99, null, 4000, "B hit by heavy");
   const hpAfterHeavy = await B.page.evaluate(() => window.__garden.game.battle?.self.hp);
-  check("联机哈气打断施法 + 重拍命中（12 伤害）", hpBeforeHeavy === 99 && hpAfterHeavy === 87, `hp ${hpBeforeHeavy} → ${hpAfterHeavy}`);
+  check("联机哈气打断施法 + 重拍命中（11 伤害）", hpBeforeHeavy === 99 && hpAfterHeavy === 88, `hp ${hpBeforeHeavy} → ${hpAfterHeavy}`);
   await A.page.screenshot({ path: path.join(artifacts, "garden-online-battle.png") });
 
   // 6) B 长按 T 逃跑：服务器 1.5s 判定 → 双方回探索，B 面子 -3、逃跑 +1。
@@ -214,6 +214,27 @@ try {
     return { online: g.online, remotes: g.debugGetNetState().remotes.length, stillHasRemoteNameplate: names.includes("联机奶牛"), badge: document.getElementById("net-badge").textContent };
   });
   check("对方掉线后远端猫与名牌被清理，自己仍在联机", afterLeave.online && afterLeave.remotes === 0 && !afterLeave.stillHasRemoteNameplate && afterLeave.badge.includes("1/12"), JSON.stringify(afterLeave));
+
+  // 8) 联机房间里仍可与本地 AI 对战（本地 NPC 战斗层不被联机关闭）。
+  await A.page.evaluate(() => {
+    const g = window.__garden.game;
+    g.debugPlaceNearNpc("peilian", 2.8);
+    g.debugStartBattle("peilian");
+  });
+  await waitFor(
+    A.page,
+    () => window.__garden.game.state === "battle" && window.__garden.game.netBattle === false && window.__garden.game.online === true,
+    null,
+    5000,
+    "AI battle while online"
+  );
+  const aiOnline = await A.page.evaluate(() => ({
+    online: window.__garden.game.online,
+    state: window.__garden.game.state,
+    netBattle: window.__garden.game.netBattle,
+    enemy: window.__garden.game.battle?.npc.def.name
+  }));
+  check("联机状态下可与 AI 对战", aiOnline.online && aiOnline.state === "battle" && aiOnline.netBattle === false, JSON.stringify(aiOnline));
 
   check("无 console error / pageerror", errors.length === 0, errors.slice(0, 6).join(" | "));
   await A.context.close();

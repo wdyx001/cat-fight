@@ -17,6 +17,8 @@ export interface GardenNetBridge {
   sendAction(action: "q" | "c" | "g" | "x"): void;
   sendF(down: boolean): void;
   sendT(down: boolean): void;
+  /** 最近测得的往返延迟（毫秒），用于自适应插值缓冲；未测到时返回 null。 */
+  getRttMs?(): number | null;
 }
 
 export type GardenNetStatus = "idle" | "connecting" | "online" | "reconnecting" | "error" | "left";
@@ -39,6 +41,7 @@ export class GardenNet implements GardenNetBridge {
   private reconnectionToken: string | null = null;
   private pingTimer: number | null = null;
   private lastMoveSentAt = 0;
+  private rttMs = 0;
   private leaving = false;
   private reconnecting = false;
 
@@ -125,8 +128,10 @@ export class GardenNet implements GardenNetBridge {
     room.onMessage("event", (event: Garden3DEvent) => {
       this.onEvent?.(event);
     });
-    room.onMessage("pong", (_pong: Garden3DPong) => {
-      // 预留：后续可做时钟同步 / 延迟补偿。
+    room.onMessage("pong", (pong: Garden3DPong) => {
+      // 用 ping 里带回的 clientTime 估算 RTT，取指数平滑。
+      const sample = Math.max(0, Date.now() - (pong?.clientTime ?? Date.now()));
+      if (sample < 5000) this.rttMs = this.rttMs > 0 ? this.rttMs * 0.7 + sample * 0.3 : sample;
     });
     room.onError((code, message) => {
       console.warn("[garden3d] room error", code, message);
@@ -141,6 +146,11 @@ export class GardenNet implements GardenNetBridge {
       this.handleUnexpectedLeave();
     });
     this.startPing();
+    try {
+      room.send("ping", { clientTime: Date.now() });
+    } catch {
+      // ignore
+    }
   }
 
   private startPing(): void {
@@ -151,7 +161,11 @@ export class GardenNet implements GardenNetBridge {
       } catch {
         // 忽略：由 onLeave 处理
       }
-    }, 4000);
+    }, 2000);
+  }
+
+  getRttMs(): number | null {
+    return this.rttMs > 0 ? this.rttMs : null;
   }
 
   private stopPing(): void {

@@ -60,7 +60,8 @@ interface RemotePlayer {
 
 const WALK_SPEED = 4.15;
 /** 远端玩家渲染延迟：略大于快照间隔（约 10Hz），可平滑运动、隐藏隧道抖动。 */
-const NET_INTERP_DELAY = 0.16;
+const NET_INTERP_MIN_MS = 150;
+const NET_INTERP_MAX_MS = 420;
 const NET_SAMPLE_LIMIT = 12;
 /** idle / walk 切换的迟滞时间。 */
 const NET_POSE_HYSTERESIS = 0.12;
@@ -340,6 +341,8 @@ export class Game {
   private netSelfId = "";
   private netBattle = false;
   private netSnapshot: Garden3DSnapshot | null = null;
+  private netLastServerTime = 0;
+  private netLastRecvAt = 0;
   private netTHold = false;
   private netFDown = false;
   private netLocalEscape = 0;
@@ -906,8 +909,8 @@ export class Game {
 
     // 联机模式：玩家之间的“对视 1 秒”由服务器判定，本地只保留 NPC 生态。
     if (!p.flight && !p.busy) {
-      if (this.online) this.releaseGaze();
-      else this.updateGaze(dt);
+      // 联机时玩家之间的对视由服务器判定；本地 NPC 仍可对视开战。
+      this.updateGaze(dt);
     } else this.releaseGaze();
 
     // 轻脚步：在广场 / 主路 / 草地踩出不同的沙沙声（约每 0.3 秒一步）。
@@ -2449,7 +2452,6 @@ export class Game {
   private beginBattle(npc: NpcCat): void {
     if (this.state !== "explore") return;
     // 联机模式下不进行“本地判定”的 NPC 开战；玩家对手由服务器安排。
-    if (this.online) return;
     if (this.time < this.gazeLockUntil || npc.state !== "wander" || npc.cooldownUntil > this.time) return;
     this.releaseGaze();
 
@@ -3827,7 +3829,7 @@ export class Game {
       morale: p.morale,
       opponentId: p.opponentId,
       grapple: false,
-      samples: [{ t: performance.now() / 1000, x: p.x, z: p.z, yaw: p.yaw }],
+      samples: [],
       smoothSpeed: 0,
       appliedPose: "idle",
       pendingPose: null,
@@ -3848,6 +3850,8 @@ export class Game {
   applyNetSnapshot(snap: Garden3DSnapshot): void {
     if (!this.online) return;
     this.netSnapshot = snap;
+    this.netLastServerTime = snap.serverTime;
+    this.netLastRecvAt = performance.now();
     if (snap.selfId) this.netSelfId = snap.selfId;
     const seen = new Set<string>();
     const grappleIds = snap.battle?.grapple ? new Set([snap.battle.grapple.a, snap.battle.grapple.b]) : null;
@@ -3872,7 +3876,7 @@ export class Game {
       remote.morale = p.morale;
       remote.opponentId = p.opponentId;
       remote.grapple = Boolean(grappleIds && grappleIds.has(p.id));
-      remote.samples.push({ t: performance.now() / 1000, x: p.x, z: p.z, yaw: p.yaw });
+      remote.samples.push({ t: snap.serverTime, x: p.x, z: p.z, yaw: p.yaw });
       if (remote.samples.length > NET_SAMPLE_LIMIT) remote.samples.shift();
      }
     for (const id of [...this.remotePlayers.keys()]) if (!seen.has(id)) this.removeRemote(id);
@@ -4131,10 +4135,14 @@ export class Game {
 
   private updateNetRemotes(dt: number): void {
     if (!this.online) return;
-    const nowSec = performance.now() / 1000;
-    const renderTime = nowSec - NET_INTERP_DELAY;
+    const nowMs = performance.now();
+    const nowSec = nowMs / 1000;
+    // 自适应延迟：RTT 越大，插值缓冲越长，用来吸收公网隧道的抖动与批量到达。
+    const rtt = this.netBridge?.getRttMs?.() ?? 220;
+    const delayMs = clamp(120 + rtt * 0.6, NET_INTERP_MIN_MS, NET_INTERP_MAX_MS);
+    const serverNowMs = this.netLastServerTime + (nowMs - this.netLastRecvAt);
+    const renderTime = serverNowMs - delayMs;
     for (const remote of this.remotePlayers.values()) {
-      // 固定延迟重放：在相邻两个快照样本之间线性插值，消除到达抖动 / 瞬移。
       const samples = remote.samples;
       let x = remote.pos.x;
       let z = remote.pos.z;
@@ -4153,21 +4161,21 @@ export class Game {
           z = samples[0].z;
           yaw = samples[0].yaw;
         } else if (renderTime >= b.t) {
-          // 缓存下溢时做极短外推（最多 0.12s），避免角色卡在上一帧。
-          const span = Math.max(0.001, b.t - a.t);
-          const extra = Math.min(renderTime - b.t, 0.12);
+          // 缓存下溢时最多外推 120ms，避免角色卡住或瞬移。
+          const span = Math.max(1, b.t - a.t);
+          const extra = Math.min(renderTime - b.t, 120);
           const k = extra / span;
           x = b.x + (b.x - a.x) * k;
           z = b.z + (b.z - a.z) * k;
           yaw = b.yaw;
         } else {
-          const k = clamp((renderTime - a.t) / Math.max(0.001, b.t - a.t), 0, 1);
+          const k = clamp((renderTime - a.t) / Math.max(1, b.t - a.t), 0, 1);
           x = a.x + (b.x - a.x) * k;
           z = a.z + (b.z - a.z) * k;
           yaw = lerpAngle(a.yaw, b.yaw, k);
         }
       }
-      // 低通速度：用位移判断是否在走，不再依赖可能抖动的 moving 标志。
+      // 低通速度：用位移判断是否在走，不依赖可能抖动的 moving 标志。
       const moved = Math.hypot(x - remote.pos.x, z - remote.pos.z);
       const instSpeed = moved / Math.max(dt, 0.001);
       remote.smoothSpeed += (instSpeed - remote.smoothSpeed) * Math.min(1, dt * 6);
@@ -4606,7 +4614,6 @@ export class Game {
 
   debugStartBattle(id: string): boolean {
     if (this.state !== "explore") return false;
-    if (this.online) return false;
     const npc = this.npcs.find((item) => item.def.id === id);
     if (!npc || npc.state === "down" || npc.state === "battle") return false;
     this.cancelDuelFor(npc);

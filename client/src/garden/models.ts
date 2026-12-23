@@ -439,6 +439,26 @@ export class CatModel {
       mesh(new THREE.BoxGeometry(0.012, 0.1, 0.02), darkMat, [0.205, 0.7, -0.02], undefined, [0, 0, 0.3]),
       mesh(new THREE.BoxGeometry(0.012, 0.075, 0.02), darkMat, [0.195, 0.71, 0.08], undefined, [0, 0, 0.3])
     );
+    // ---- 类魂装束：左肩铁甲 + 斜挎皮带 + 身后破布披风（基础装束，不占用配饰槽） ----
+    const ironMat = mat("#4d5158", { metalness: 0.65, roughness: 0.45 });
+    const leatherMat = mat("#4a3524", { roughness: 0.85 });
+    const clothMat = mat("#3c2520", { roughness: 0.95 });
+    this.torso.add(
+      ellipsoid(ironMat, [-0.205, 0.855, 0.14], [0.115, 0.08, 0.14], [0.1, 0, 0.35], 10),
+      mesh(new THREE.ConeGeometry(0.045, 0.13, 5), ironMat, [-0.25, 0.94, 0.13], undefined, [-0.3, 0, 0.6]),
+      mesh(new THREE.TorusGeometry(0.245, 0.018, 5, 16), leatherMat, [0, 0.65, 0.02], [1, 1, 0.92], [Math.PI / 2, 0, 0.62])
+    );
+    for (const [x, z, rot] of [
+      [-0.095, -0.5, 0.14],
+      [0, -0.54, 0],
+      [0.095, -0.5, -0.14]
+    ] as const) {
+      this.torso.add(mesh(new THREE.BoxGeometry(0.115, 0.36, 0.02), clothMat, [x, 0.52, z], undefined, [0.16, 0, rot]));
+    }
+    this.head.add(
+      mesh(new THREE.ConeGeometry(0.012, 0.05, 4), mat("#e8e0cf", { roughness: 0.4 }), [-0.032, -0.115, 0.2], undefined, [Math.PI, 0, 0]),
+      mesh(new THREE.ConeGeometry(0.012, 0.05, 4), mat("#e8e0cf", { roughness: 0.4 }), [0.032, -0.115, 0.2], undefined, [Math.PI, 0, 0])
+    );
 
     // 口香糖泡泡（只在嚼口香糖动画中出现）。
     this.bubbleMat = mat("#ffd0e6", { transparent: true, opacity: 0.84, roughness: 0.2 });
