@@ -934,7 +934,8 @@ export class Garden3DRoom extends Room {
         id: p.id,
         name: p.name,
         title: p.title,
-        appearance: firstTime ? p.appearance : undefined,
+        // 自己的外观每帧都带（数据很小，也方便重连后恢复）；其他玩家只在首次出现时下发。
+        appearance: firstTime || p.id === selfId ? p.appearance : undefined,
         x: round(p.x, 3),
         z: round(p.z, 3),
         yaw: round(p.yaw, 3),
