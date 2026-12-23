@@ -48,9 +48,22 @@ interface RemotePlayer {
   morale: number;
   opponentId: string | null;
   grapple: boolean;
+  /** 网络插值样本（按本地收到时间排列），用固定延迟重放，吸收隧道抖动。 */
+  samples: { t: number; x: number; z: number; yaw: number }[];
+  /** 低通后的位移速度，用来判断 walk / idle，避免 moving 标志抖动导致姿势频闪。 */
+  smoothSpeed: number;
+  /** 当前实际套用的姿势，配合迟滞避免姿势反复切换。 */
+  appliedPose: CatPose;
+  pendingPose: CatPose | null;
+  pendingPoseSince: number;
 }
 
 const WALK_SPEED = 4.15;
+/** 远端玩家渲染延迟：略大于快照间隔（约 10Hz），可平滑运动、隐藏隧道抖动。 */
+const NET_INTERP_DELAY = 0.16;
+const NET_SAMPLE_LIMIT = 12;
+/** idle / walk 切换的迟滞时间。 */
+const NET_POSE_HYSTERESIS = 0.12;
 const LOOK_SENSITIVITY = 0.00235;
 const LIFE_DECAY = { hunger: 0.12, water: 0.15, energy: 0.075, mood: 0.03, needLitter: 0.1 };
 const DEFAULT_LIFE = { hunger: 82, water: 78, energy: 88, mood: 70, needLitter: 38 };
@@ -3766,15 +3779,24 @@ export class Game {
   }
 
   private createRemote(p: NetPlayerSnapshot): RemotePlayer {
+    const src = p.appearance ?? {
+      fur: "#e89a52",
+      pattern: "tabby",
+      eye: "#e8b53f",
+      accessory: "none",
+      size: 1,
+      tail: "long",
+      ears: "normal"
+    };
     const appearance: Appearance = {
       name: p.name,
-      fur: p.appearance.fur,
-      pattern: p.appearance.pattern as Appearance["pattern"],
-      eye: p.appearance.eye,
-      accessory: p.appearance.accessory as Appearance["accessory"],
-      size: p.appearance.size,
-      tail: p.appearance.tail as Appearance["tail"],
-      ears: p.appearance.ears as Appearance["ears"]
+      fur: src.fur,
+      pattern: src.pattern as Appearance["pattern"],
+      eye: src.eye,
+      accessory: src.accessory as Appearance["accessory"],
+      size: src.size,
+      tail: src.tail as Appearance["tail"],
+      ears: src.ears as Appearance["ears"]
     };
     const model = new CatModel(appearance);
     const pos = new THREE.Vector3(p.x, 0, p.z);
@@ -3799,7 +3821,12 @@ export class Game {
       hp: p.hp,
       morale: p.morale,
       opponentId: p.opponentId,
-      grapple: false
+      grapple: false,
+      samples: [{ t: performance.now() / 1000, x: p.x, z: p.z, yaw: p.yaw }],
+      smoothSpeed: 0,
+      appliedPose: "idle",
+      pendingPose: null,
+      pendingPoseSince: 0
     };
   }
 
@@ -3840,7 +3867,9 @@ export class Game {
       remote.morale = p.morale;
       remote.opponentId = p.opponentId;
       remote.grapple = Boolean(grappleIds && grappleIds.has(p.id));
-    }
+      remote.samples.push({ t: performance.now() / 1000, x: p.x, z: p.z, yaw: p.yaw });
+      if (remote.samples.length > NET_SAMPLE_LIMIT) remote.samples.shift();
+     }
     for (const id of [...this.remotePlayers.keys()]) if (!seen.has(id)) this.removeRemote(id);
 
     const self = snap.players.find((p) => p.id === this.netSelfId);
@@ -3897,7 +3926,9 @@ export class Game {
     if (this.state === "explore") {
       const dx = entry.x - p.pos.x;
       const dz = entry.z - p.pos.z;
-      if (Math.hypot(dx, dz) > 1.8 && !p.busy && !p.flight) {
+      // 本地移动是客户端预测的；服务器回显只用于极端失步（传送 / 重生）纠正，
+      // 否则在有延迟的隧道里会把玩家不断往回拽，造成抖动。
+      if (Math.hypot(dx, dz) > 5.0 && !p.busy && !p.flight) {
         p.pos.set(entry.x, 0, entry.z);
         p.heading = entry.yaw;
         p.targetHeading = entry.yaw;
@@ -4006,14 +4037,16 @@ export class Game {
     const remote = entry.opponentId ? this.remotePlayers.get(entry.opponentId) : undefined;
     if (!enemyEntry || !remote) return;
     const p = this.player;
-    p.pos.set(entry.x, 0, entry.z);
-    p.heading = entry.yaw;
-    p.targetHeading = entry.yaw;
-    remote.pos.set(enemyEntry.x, 0, enemyEntry.z);
-    remote.yaw = enemyEntry.yaw;
+    // 战斗站位由服务器决定，但不要每个快照都硬设一遍位置：
+    // 网络抖动会让本地角色 / 远端猫来回瞬移，表现为频闪。只有明显失步时才纠正。
+    if (Math.hypot(entry.x - p.pos.x, entry.z - p.pos.z) > 0.6) {
+      p.pos.set(entry.x, 0, entry.z);
+      p.heading = entry.yaw;
+      p.targetHeading = entry.yaw;
+    }
     remote.targetYaw = enemyEntry.yaw;
     b.npc.pos = remote.pos;
-    b.npc.yaw = enemyEntry.yaw;
+    b.npc.yaw = remote.yaw;
     const applyFighter = (fighter: Fighter, s: NetPlayerSnapshot): void => {
       fighter.hp = s.hp;
       fighter.morale = s.morale;
@@ -4093,19 +4126,49 @@ export class Game {
 
   private updateNetRemotes(dt: number): void {
     if (!this.online) return;
+    const nowSec = performance.now() / 1000;
+    const renderTime = nowSec - NET_INTERP_DELAY;
     for (const remote of this.remotePlayers.values()) {
-      const dx = remote.tx - remote.pos.x;
-      const dz = remote.tz - remote.pos.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 4.5) {
-        remote.pos.set(remote.tx, 0, remote.tz);
-      } else if (dist > 0.01) {
-        const k = Math.min(1, dt * 14);
-        remote.pos.x += dx * k;
-        remote.pos.z += dz * k;
+      // 固定延迟重放：在相邻两个快照样本之间线性插值，消除到达抖动 / 瞬移。
+      const samples = remote.samples;
+      let x = remote.pos.x;
+      let z = remote.pos.z;
+      let yaw = remote.yaw;
+      if (samples.length === 1) {
+        x = samples[0].x;
+        z = samples[0].z;
+        yaw = samples[0].yaw;
+      } else if (samples.length > 1) {
+        let i = samples.length - 1;
+        while (i > 0 && samples[i - 1].t > renderTime) i--;
+        const a = samples[Math.max(0, i - 1)];
+        const b = samples[i];
+        if (renderTime <= samples[0].t) {
+          x = samples[0].x;
+          z = samples[0].z;
+          yaw = samples[0].yaw;
+        } else if (renderTime >= b.t) {
+          // 缓存下溢时做极短外推（最多 0.12s），避免角色卡在上一帧。
+          const span = Math.max(0.001, b.t - a.t);
+          const extra = Math.min(renderTime - b.t, 0.12);
+          const k = extra / span;
+          x = b.x + (b.x - a.x) * k;
+          z = b.z + (b.z - a.z) * k;
+          yaw = b.yaw;
+        } else {
+          const k = clamp((renderTime - a.t) / Math.max(0.001, b.t - a.t), 0, 1);
+          x = a.x + (b.x - a.x) * k;
+          z = a.z + (b.z - a.z) * k;
+          yaw = lerpAngle(a.yaw, b.yaw, k);
+        }
       }
+      // 低通速度：用位移判断是否在走，不再依赖可能抖动的 moving 标志。
+      const moved = Math.hypot(x - remote.pos.x, z - remote.pos.z);
+      const instSpeed = moved / Math.max(dt, 0.001);
+      remote.smoothSpeed += (instSpeed - remote.smoothSpeed) * Math.min(1, dt * 6);
+      remote.pos.set(x, 0, z);
+      remote.yaw = yaw;
       remote.pos.y = 0;
-      remote.yaw = lerpAngle(remote.yaw, remote.targetYaw, dt * 10);
       remote.model.group.position.copy(remote.pos);
       remote.model.group.rotation.y = remote.yaw;
       let pose: CatPose = "idle";
@@ -4120,9 +4183,33 @@ export class Game {
         else if (remote.actionType === "attack") pose = remote.morale >= GARDEN_RULES.maxMorale ? "crit" : "attack";
         else if (remote.actionType === "heavy") pose = "heavy";
         else pose = "idle";
-      } else if (remote.moving) pose = "walk";
-      remote.model.setPose(pose);
+      } else if (remote.smoothSpeed > 0.6) pose = "walk";
+      this.applyRemotePose(remote, pose, nowSec);
       remote.model.update(dt);
+    }
+  }
+
+  /** 远端姿势切换带迟滞：只有 walk / idle 需要防抖，战斗动作和倒地立即生效。 */
+  private applyRemotePose(remote: RemotePlayer, pose: CatPose, nowSec: number): void {
+    if (pose === remote.appliedPose) {
+      remote.pendingPose = null;
+      return;
+    }
+    const immediate = pose !== "walk" && pose !== "idle";
+    if (immediate) {
+      remote.model.setPose(pose);
+      remote.appliedPose = pose;
+      remote.pendingPose = null;
+      return;
+    }
+    if (remote.pendingPose !== pose) {
+      remote.pendingPose = pose;
+      remote.pendingPoseSince = nowSec;
+    }
+    if (nowSec - remote.pendingPoseSince >= NET_POSE_HYSTERESIS) {
+      remote.model.setPose(pose);
+      remote.appliedPose = pose;
+      remote.pendingPose = null;
     }
   }
 

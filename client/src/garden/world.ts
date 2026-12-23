@@ -311,14 +311,15 @@ export class World {
 
   constructor(scene: THREE.Scene) {
     this.scene = scene;
-    scene.background = new THREE.Color("#8fd0fb");
-    scene.fog = new THREE.Fog("#cfe9f5", 110, 205);
+    // 类魂（souls-like）黄昏：压低整体明度、拉近冷雾，留下低角度余晖与长影。
+    scene.background = new THREE.Color("#161a22");
+    scene.fog = new THREE.Fog("#232a35", 62, 178);
 
-    scene.add(new THREE.HemisphereLight("#eaf6ff", "#7a8a5e", 1.06));
-    const sun = new THREE.DirectionalLight("#fff0cc", 2.6);
-    sun.position.set(55, 82, 42);
+    scene.add(new THREE.HemisphereLight("#7f93b4", "#40382f", 0.62));
+    const sun = new THREE.DirectionalLight("#ffbf7a", 2.15);
+    sun.position.set(55, 46, 42);
     // 冷色补光：让背光面的猫、楼和树荫保留体积感，不糊成一团黑。
-    const fill = new THREE.DirectionalLight("#bcd8ff", 0.32);
+    const fill = new THREE.DirectionalLight("#5f7fb5", 0.26);
     fill.position.set(-45, 30, -32);
     scene.add(fill);
     sun.castShadow = true;
@@ -400,14 +401,14 @@ export class World {
   // ------------------------------------------------------------ sky
 
   private buildSky(): void {
-    // 渐变天空穹顶：顶部湛蓝，地平线暖白。
+    // 渐变天空穹顶：铁灰夜空 → 余烬色地平线。
     const skyTex = makeCanvasTexture(32, 512, (ctx, w, h) => {
       const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, "#3f8fe0");
-      g.addColorStop(0.42, "#6fb8f3");
-      g.addColorStop(0.62, "#b7e2fb");
-      g.addColorStop(0.74, "#e9f4f4");
-      g.addColorStop(1, "#d8ecd8");
+      g.addColorStop(0, "#0b0e15");
+      g.addColorStop(0.42, "#18202d");
+      g.addColorStop(0.62, "#333848");
+      g.addColorStop(0.74, "#5c4c46");
+      g.addColorStop(1, "#8a6444");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     });
@@ -419,19 +420,19 @@ export class World {
     this.scene.add(dome);
 
     // 太阳：圆盘 + 柔光晕。
-    const sunPos = new THREE.Vector3(55, 82, 42).normalize().multiplyScalar(285);
+    const sunPos = new THREE.Vector3(55, 46, 42).normalize().multiplyScalar(285);
     const disc = new THREE.Mesh(
-      new THREE.CircleGeometry(13, 28),
-      new THREE.MeshBasicMaterial({ color: "#fff8d6", fog: false })
+      new THREE.CircleGeometry(10, 28),
+      new THREE.MeshBasicMaterial({ color: "#ffcf9a", fog: false })
     );
     disc.position.copy(sunPos);
     disc.lookAt(0, 0, 0);
     this.scene.add(disc);
     const haloTex = makeCanvasTexture(128, 128, (ctx, w, h) => {
       const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-      g.addColorStop(0, "rgba(255,246,200,0.95)");
-      g.addColorStop(0.35, "rgba(255,238,170,0.42)");
-      g.addColorStop(1, "rgba(255,238,170,0)");
+      g.addColorStop(0, "rgba(255,196,140,0.92)");
+      g.addColorStop(0.35, "rgba(230,150,90,0.38)");
+      g.addColorStop(1, "rgba(230,150,90,0)");
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, w, h);
     });
@@ -1862,7 +1863,7 @@ export class World {
   // ------------------------------------------------------------ clouds
 
   private buildClouds(): void {
-    const cloudMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.94, fog: false });
+    const cloudMat = new THREE.MeshBasicMaterial({ color: "#5a6170", transparent: true, opacity: 0.55, fog: false });
     for (let i = 0; i < 11; i++) {
       const g = new THREE.Group();
       const n = 3 + (i % 3);

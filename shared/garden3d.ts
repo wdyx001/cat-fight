@@ -39,7 +39,8 @@ export interface NetPlayerSnapshot {
   id: string;
   name: string;
   title: string;
-  appearance: NetAppearance;
+  /** 外观只在每个客户端第一次收到该玩家时下发（省流量），之后为 undefined。 */
+  appearance?: NetAppearance;
   x: number;
   z: number;
   yaw: number;

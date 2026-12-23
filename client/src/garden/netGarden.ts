@@ -160,7 +160,7 @@ export class GardenNet implements GardenNetBridge {
     const room = this.room;
     if (!room) return;
     const now = performance.now();
-    if (now - this.lastMoveSentAt < 55) return; // ~18Hz
+    if (now - this.lastMoveSentAt < 66) return; // ~15Hz，够用且省隧道带宽
     this.lastMoveSentAt = now;
     try {
       room.send("move", { x, z, yaw, moving, title });

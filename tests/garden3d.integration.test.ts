@@ -138,7 +138,7 @@ it("garden3d：加入房间、同步外观与位置、服务器判定 1 秒对�
   const { a, b } = await createPair("橘座", "奶牛");
   const self = a.self()!;
   expect(self.name).toBe("橘座");
-  expect(self.appearance.fur).toBe("#e89a52");
+  expect(self.appearance?.fur).toBe("#e89a52");
   expect(self.hp).toBe(105);
   expect(a.other()?.name).toBe("奶牛");
   expect(a.snapshot!.room.players).toBe(2);

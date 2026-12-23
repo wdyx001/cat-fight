@@ -25,6 +25,10 @@ import {
 const BOUNDS = 84.5;
 const MOVE_MAX_STEP = 3.2; // 单条 move 消息最大位移（正常客户端 15Hz × ~4.3m/s ≈ 0.3m）
 const STAND_STILL_MS = 180;
+/** 快照发送间隔：逻辑仍 30Hz 模拟，但只以约 10Hz 下发，公网隧道下带宽/抖动小很多。 */
+const SNAPSHOT_INTERVAL_MS = 90;
+/** moving 的粘滞时间：网络抖动时避免 walk / idle 姿势频闪。 */
+const MOVING_HOLD_MS = 320;
 const SPAWN_X = 0;
 const SPAWN_Z = 36.5;
 
@@ -145,6 +149,9 @@ export class Garden3DRoom extends Room {
   private readonly limiters = new Map<string, SessionLimiter>();
   private readonly pendingToasts: string[] = [];
   private lastTickAt = Date.now();
+  private lastSnapshotAt = 0;
+  /** 每个客户端已经下发过外观的玩家 id，避免每帧重复下发外观字符串。 */
+  private readonly appearanceSent = new Map<string, Set<string>>();
   private battleSeq = 0;
 
   override onCreate(): void {
@@ -173,6 +180,7 @@ export class Garden3DRoom extends Room {
     const now = Date.now();
     const id = client.sessionId;
     this.limiters.set(id, { counts: new Map() });
+    this.appearanceSent.set(id, new Set());
     const player: PlayerRec = {
       id,
       name: sanitizeName(options?.name),
@@ -200,6 +208,8 @@ export class Garden3DRoom extends Room {
     const id = client.sessionId;
     const player = this.players.get(id);
     this.limiters.delete(id);
+    this.appearanceSent.delete(id);
+    for (const sent of this.appearanceSent.values()) sent.delete(id);
     if (!player) return;
     const now = Date.now();
     const battle = this.battleOf(id);
@@ -865,14 +875,23 @@ export class Garden3DRoom extends Room {
 
     this.updateGaze(now, dt);
 
+    if (now - this.lastSnapshotAt < SNAPSHOT_INTERVAL_MS) return;
+    this.lastSnapshotAt = now;
     for (const client of this.clients) {
       client.send("snapshot", this.snapshotFor(client.sessionId, now));
     }
   }
 
   private snapshotFor(selfId: string, now: number): Garden3DSnapshot {
+    let sent = this.appearanceSent.get(selfId);
+    if (!sent) {
+      sent = new Set();
+      this.appearanceSent.set(selfId, sent);
+    }
     const players: NetPlayerSnapshot[] = [];
     for (const p of this.players.values()) {
+      const firstTime = !sent.has(p.id);
+      if (firstTime) sent.add(p.id);
       const battle = this.battleOf(p.id);
       let action: NetPlayerSnapshot["action"] = null;
       let stagger = 0;
@@ -902,11 +921,11 @@ export class Garden3DRoom extends Room {
         id: p.id,
         name: p.name,
         title: p.title,
-        appearance: p.appearance,
+        appearance: firstTime ? p.appearance : undefined,
         x: round(p.x, 3),
         z: round(p.z, 3),
         yaw: round(p.yaw, 3),
-        moving: p.moving || now - p.lastMovedAt < 150,
+        moving: p.moving || now - p.lastMovedAt < MOVING_HOLD_MS,
         state: p.state,
         opponentId: p.opponentId,
         hp,
