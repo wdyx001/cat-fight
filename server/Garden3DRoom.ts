@@ -1,5 +1,6 @@
 import { Room, type Client } from "@colyseus/core";
 import { GARDEN_RULES, attackDamage, clamp, grappleResolve } from "../client/src/garden/rules";
+import { generateRoomCode, registerRoomCode, unregisterRoomCode } from "./roomCodes";
 import {
   GARDEN3D_MAX_CLIENTS,
   type Garden3DActionMessage,
@@ -153,10 +154,13 @@ export class Garden3DRoom extends Room {
   /** 每个客户端已经下发过外观的玩家 id，避免每帧重复下发外观字符串。 */
   private readonly appearanceSent = new Map<string, Set<string>>();
   private battleSeq = 0;
+  private roomCode = "";
 
   override onCreate(): void {
     this.maxClients = GARDEN3D_MAX_CLIENTS;
     this.autoDispose = true;
+    this.roomCode = generateRoomCode();
+    registerRoomCode(this.roomCode, this.roomId);
 
     this.onMessage("move", (client, message: Garden3DMoveMessage) => this.guarded(client, "move", () => this.onMove(client, message)));
     this.onMessage("action", (client, message: Garden3DActionMessage) => this.guarded(client, "action", () => this.onAction(client, message)));
@@ -202,6 +206,10 @@ export class Garden3DRoom extends Room {
     };
     this.players.set(id, player);
     this.pendingToasts.push(`${player.name} 来到了幸福花园`);
+  }
+
+  override onDispose(): void {
+    unregisterRoomCode(this.roomCode);
   }
 
   override onLeave(client: Client, _consented?: boolean): void {
@@ -525,7 +533,12 @@ export class Garden3DRoom extends Room {
       defender.action = null;
     }
     defender.stagger = Math.max(defender.stagger, GARDEN_RULES.hitStaggerMs / 1000);
+    // 类魂式“架势/精力”消耗：满士气暴击清空；其余攻击命中后按轻/重扣士气。
     if (crit) attacker.morale = 0;
+    else {
+      const cost = heavy ? GARDEN_RULES.attack.heavyMoraleCost : GARDEN_RULES.attack.lightMoraleCost;
+      attacker.morale = clamp(attacker.morale - cost, 0, GARDEN_RULES.maxMorale);
+    }
     this.resetEscape(defenderId);
     const defenderPlayer = this.players.get(defenderId);
     if (defenderPlayer) {
@@ -960,6 +973,7 @@ export class Garden3DRoom extends Room {
     return {
       serverTime: now,
       selfId,
+      roomCode: this.roomCode,
       players,
       battle: battleSnap,
       room: { players: players.length, max: this.maxClients }

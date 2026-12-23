@@ -96,14 +96,23 @@ try {
   await A.page.locator('#difficulty-options [data-difficulty="normal"]').click();
   await A.page.screenshot({ path: path.join(artifacts, "garden-v03-start.png") });
 
-  // 1) 先让 A 进入房间（创建房间），再让 B 点「联机猫猫斗」加入同一个房间。
+  // 1) A 点「创建联机房间」→ 拿到 5 位房间码；B 输入房间码点「加入房间」。
   await A.page.locator("#start-online-btn").click();
   await waitFor(A.page, () => window.__garden.game.online === true && window.__garden.game.started === true, null, 10000, "A online");
   await waitFor(A.page, () => window.__garden.game.debugGetNetState().selfNet !== null, null, 8000, "A first snapshot");
-  await B.page.locator("#start-online-btn").click();
+  await waitFor(A.page, () => !document.getElementById("room-code").classList.contains("hidden"), null, 8000, "A room code");
+  const roomCode = await A.page.evaluate(() => document.getElementById("room-code-text").textContent.trim());
+  check("创建房间后 HUD 显示 5 位房间码", /^[A-Z0-9]{5}$/.test(roomCode), roomCode);
+  await B.page.locator("#room-code-input").fill(roomCode);
+  await B.page.locator("#join-room-btn").click();
   await waitFor(B.page, () => window.__garden.game.online === true && window.__garden.game.started === true, null, 10000, "B online");
   await waitFor(A.page, () => window.__garden.game.debugGetNetState().remotes.length >= 1, null, 8000, "A sees remote");
   await waitFor(B.page, () => window.__garden.game.debugGetNetState().remotes.length >= 1, null, 8000, "B sees remote");
+  const roomCodes = await Promise.all([
+    A.page.evaluate(() => document.getElementById("room-code-text").textContent.trim()),
+    B.page.evaluate(() => document.getElementById("room-code-text").textContent.trim())
+  ]);
+  check("两端显示同一个房间码", roomCodes[0] === roomCode && roomCodes[1] === roomCode, JSON.stringify(roomCodes));
 
   const lobby = await Promise.all([
     A.page.evaluate(() => {
@@ -158,7 +167,7 @@ try {
   await waitFor(A.page, () => window.__garden.game.battle?.self.morale === 7 && window.__garden.game.battle?.self.action === null, null, 4000, "A morale 7");
   await waitFor(B.page, () => window.__garden.game.battle?.enemy.morale === 7, null, 4000, "B sees A morale 7");
 
-  // 4) F 轻拍：B 掉 6 点战意（士气 7 → 下爪伤害 6）。
+  // 4) F 轻拍：B 掉 6 点战意（士气 7 → 下爪伤害 6；命中后 A 士气 7-4=3）。
   await A.page.keyboard.press("KeyF");
   await waitFor(B.page, () => (window.__garden.game.battle?.self.hp ?? 105) < 105, null, 4000, "B hp dropped");
   const hpAfterLight = await B.page.evaluate(() => window.__garden.game.battle?.self.hp);
@@ -178,7 +187,7 @@ try {
   await A.page.keyboard.press("KeyF");
   await waitFor(B.page, () => (window.__garden.game.battle?.self.hp ?? 999) < 99, null, 4000, "B hit by heavy");
   const hpAfterHeavy = await B.page.evaluate(() => window.__garden.game.battle?.self.hp);
-  check("联机哈气打断施法 + 重拍命中（15 伤害）", hpBeforeHeavy === 99 && hpAfterHeavy === 84, `hp ${hpBeforeHeavy} → ${hpAfterHeavy}`);
+  check("联机哈气打断施法 + 重拍命中（12 伤害）", hpBeforeHeavy === 99 && hpAfterHeavy === 87, `hp ${hpBeforeHeavy} → ${hpAfterHeavy}`);
   await A.page.screenshot({ path: path.join(artifacts, "garden-online-battle.png") });
 
   // 6) B 长按 T 逃跑：服务器 1.5s 判定 → 双方回探索，B 面子 -3、逃跑 +1。

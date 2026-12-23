@@ -121,11 +121,13 @@ export class CatModel {
   constructor(appearance: Appearance) {
     this.appearance = appearance;
     this.phase = Math.random() * Math.PI * 2;
-    this.furMat = mat(appearance.fur, { roughness: 0.78 });
+    // 类魂风格：毛色整体压低明度、偏干枯，保留玩家选择的色相。
+    const furHex = colorMix(appearance.fur, "#2f2822", 0.24);
+    this.furMat = mat(furHex, { roughness: 0.7, metalness: 0.02 });
     this.furMaterials.push(this.furMat);
-    const lightHex = colorMix(appearance.fur, "#fff8ec", 0.74);
-    const bellyHex = colorMix(appearance.fur, "#fff4e2", 0.62);
-    const darkHex = colorMix(appearance.fur, "#241a13", 0.5);
+    const lightHex = colorMix(appearance.fur, "#e6dcc6", 0.62);
+    const bellyHex = colorMix(appearance.fur, "#d6cbb4", 0.5);
+    const darkHex = colorMix(appearance.fur, "#1a1410", 0.55);
     const lightMat = mat(lightHex, { roughness: 0.88 });
     const bellyMat = mat(bellyHex, { roughness: 0.88 });
     const darkMat = mat(darkHex, { roughness: 0.92 });
@@ -191,6 +193,16 @@ export class CatModel {
       for (const tx of [-0.032, 0, 0.032]) {
         leg.add(ellipsoid(pawMat, [tx, -0.407, 0.118], [0.025, 0.027, 0.036], undefined, 8));
       }
+      // 类魂细节：深色爪尖 + 腕部毛簇。
+      const clawMat = mat("#cfc2a6", { roughness: 0.45 });
+      for (const tx of [-0.032, 0, 0.032]) {
+        const claw = mesh(new THREE.ConeGeometry(0.011, 0.05, 4), clawMat, [tx, -0.418, 0.152], undefined, [Math.PI / 2, 0, 0]);
+        claw.castShadow = false;
+        leg.add(claw);
+      }
+      const wristTuft = mesh(new THREE.ConeGeometry(0.05, 0.15, 5), this.furMat, [x > 0 ? 0.045 : -0.045, -0.2, -0.02], undefined, [0.25, 0, x > 0 ? -1.15 : 1.15]);
+      wristTuft.castShadow = false;
+      leg.add(wristTuft);
       this.rig.add(leg);
       return leg;
     };
@@ -212,6 +224,15 @@ export class CatModel {
       for (const tx of [-0.032, 0, 0.032]) {
         leg.add(ellipsoid(pawMat, [tx, -0.516, 0.114], [0.026, 0.028, 0.038], undefined, 8));
       }
+      const clawMat = mat("#cfc2a6", { roughness: 0.45 });
+      for (const tx of [-0.032, 0, 0.032]) {
+        const claw = mesh(new THREE.ConeGeometry(0.011, 0.05, 4), clawMat, [tx, -0.525, 0.15], undefined, [Math.PI / 2, 0, 0]);
+        claw.castShadow = false;
+        leg.add(claw);
+      }
+      const hockTuft = mesh(new THREE.ConeGeometry(0.055, 0.16, 5), darkMat, [x > 0 ? 0.07 : -0.07, -0.3, -0.12], undefined, [0.35, 0, x > 0 ? -1.0 : 1.0]);
+      hockTuft.castShadow = false;
+      leg.add(hockTuft);
       this.rig.add(leg);
       return leg;
     };
@@ -251,6 +272,10 @@ export class CatModel {
       if (tip) {
         joint.add(
           ellipsoid(mat(cream, { roughness: 0.9 }), [0, 0, -segLen * 0.92], [radius * 1.5, radius * 1.5, radius * 1.9], undefined, 8)
+        );
+        joint.add(
+          mesh(new THREE.ConeGeometry(radius * 0.9, segLen * 1.6, 5), mat(cream, { roughness: 0.9 }), [0, 0, -segLen * 1.25], undefined, [-Math.PI / 2, 0, 0]),
+          mesh(new THREE.ConeGeometry(radius * 0.6, segLen * 1.3, 5), mat(cream, { roughness: 0.9 }), [0.03, 0.01, -segLen * 1.1], undefined, [-Math.PI / 2, 0, 0.5])
         );
       }
       parent.add(joint);
@@ -300,7 +325,7 @@ export class CatModel {
     }
 
     // 眼睛：虹膜 + 竖瞳 + 高光，可整体缩放眨眼。
-    const eyeMat = mat(appearance.eye, { roughness: 0.25, emissive: appearance.eye, emissiveIntensity: 0.12 });
+    const eyeMat = mat(appearance.eye, { roughness: 0.22, emissive: appearance.eye, emissiveIntensity: 0.4 });
     const pupilMat = mat("#100e0d", { roughness: 0.2 });
     const glintMat = new THREE.MeshBasicMaterial({ color: "#ffffff" });
     for (const side of [-1, 1]) {
@@ -369,6 +394,51 @@ export class CatModel {
 
     this.addHeadPattern(appearance.pattern, darkMat, mat);
     this.addAccessory(appearance.accessory);
+
+    // ---- 类魂式毛发 / 战痕细节（鬃毛、脊刺、眼窝暗影、旧伤疤） ----
+    const spike = (material: THREE.Material, pos: [number, number, number], radius: number, length: number, rot: [number, number, number]): THREE.Mesh => {
+      const m = mesh(new THREE.ConeGeometry(radius, length, 5), material, pos, undefined, rot);
+      m.castShadow = false;
+      return m;
+    };
+    this.torso.add(
+      // 胸前鬃毛
+      spike(lightMat, [-0.11, 0.63, 0.4], 0.055, 0.19, [2.5, 0, 0.25]),
+      spike(lightMat, [-0.04, 0.6, 0.43], 0.06, 0.21, [2.65, 0, 0.1]),
+      spike(lightMat, [0.04, 0.6, 0.43], 0.06, 0.21, [2.65, 0, -0.1]),
+      spike(lightMat, [0.11, 0.63, 0.4], 0.055, 0.19, [2.5, 0, -0.25]),
+      spike(lightMat, [0, 0.57, 0.44], 0.05, 0.18, [2.8, 0, 0]),
+      // 肩胛 / 臀部毛簇
+      spike(this.furMat, [-0.21, 0.78, 0.18], 0.05, 0.15, [0.2, 0, -1.15]),
+      spike(this.furMat, [0.21, 0.78, 0.18], 0.05, 0.15, [0.2, 0, 1.15]),
+      spike(this.furMat, [-0.2, 0.7, -0.3], 0.055, 0.16, [0.1, 0, -1.0]),
+      spike(this.furMat, [0.2, 0.7, -0.3], 0.055, 0.16, [0.1, 0, 1.0]),
+      // 脊背鬃刺
+      spike(darkMat, [0, 0.89, 0.34], 0.045, 0.13, [-0.5, 0, 0]),
+      spike(darkMat, [0, 0.9, 0.1], 0.05, 0.15, [-0.55, 0, 0]),
+      spike(darkMat, [0, 0.89, -0.15], 0.05, 0.15, [-0.55, 0, 0]),
+      spike(darkMat, [0, 0.87, -0.38], 0.045, 0.13, [-0.6, 0, 0])
+    );
+    this.head.add(
+      spike(lightMat, [-0.185, -0.055, 0.0], 0.05, 0.16, [0, 0, 1.75]),
+      spike(lightMat, [0.185, -0.055, 0.0], 0.05, 0.16, [0, 0, -1.75]),
+      spike(lightMat, [-0.09, -0.15, 0.13], 0.038, 0.11, [2.9, 0, 0.25]),
+      spike(lightMat, [0.09, -0.15, 0.13], 0.038, 0.11, [2.9, 0, -0.25]),
+      spike(this.furMat, [0, 0.185, 0.05], 0.04, 0.12, [-0.45, 0, 0])
+    );
+    for (const side of [-1, 1]) {
+      const socket = ellipsoid(darkMat, [side * 0.088, 0.04, 0.128], [0.085, 0.08, 0.035], undefined, 8);
+      socket.castShadow = false;
+      this.head.add(socket);
+    }
+    this.head.add(
+      mesh(new THREE.BoxGeometry(0.007, 0.085, 0.012), darkMat, [-0.072, 0.085, 0.176], undefined, [0, 0, 0.55]),
+      mesh(new THREE.BoxGeometry(0.007, 0.06, 0.012), darkMat, [-0.045, 0.1, 0.176], undefined, [0, 0, 0.55])
+    );
+    this.torso.add(
+      mesh(new THREE.BoxGeometry(0.012, 0.1, 0.02), darkMat, [0.205, 0.7, -0.02], undefined, [0, 0, 0.3]),
+      mesh(new THREE.BoxGeometry(0.012, 0.075, 0.02), darkMat, [0.195, 0.71, 0.08], undefined, [0, 0, 0.3])
+    );
 
     // 口香糖泡泡（只在嚼口香糖动画中出现）。
     this.bubbleMat = mat("#ffd0e6", { transparent: true, opacity: 0.84, roughness: 0.2 });
@@ -455,18 +525,26 @@ export class CatModel {
   private addAccessory(accessory: AccessoryId): void {
     if (accessory === "none") return;
     if (accessory === "collar") {
-      const collar = mesh(new THREE.TorusGeometry(0.155, 0.024, 6, 18), mat("#2c9b8d", { roughness: 0.6 }), [0, 0.81, 0.35], [1, 1, 1], [Math.PI / 2 - 0.35, 0, 0]);
-      const bell = mesh(new THREE.SphereGeometry(0.036, 10, 8), mat("#f2c14a", { metalness: 0.45, roughness: 0.3 }), [0, 0.7, 0.48]);
-      this.rig.add(collar, bell);
+      const leather = mat("#3a2a1d", { roughness: 0.85 });
+      const gold = mat("#c9a35a", { metalness: 0.7, roughness: 0.35 });
+      const collar = mesh(new THREE.TorusGeometry(0.158, 0.026, 6, 18), leather, [0, 0.81, 0.35], [1, 1, 1], [Math.PI / 2 - 0.35, 0, 0]);
+      const ring = mesh(new THREE.TorusGeometry(0.038, 0.008, 5, 12), gold, [0, 0.7, 0.48], undefined, [0.2, 0, 0]);
+      const bell = mesh(new THREE.SphereGeometry(0.03, 10, 8), gold, [0, 0.668, 0.5]);
+      this.rig.add(collar, ring, bell);
+      for (let i = -1; i <= 1; i++) {
+        this.rig.add(
+          mesh(new THREE.ConeGeometry(0.02, 0.07, 5), gold, [i * 0.09, 0.855, 0.33 + Math.abs(i) * 0.01], undefined, [Math.PI * 0.1, 0, i * 0.5])
+        );
+      }
       return;
     }
     if (accessory === "strawhat") {
       const hat = new THREE.Group();
       hat.position.set(0, 0.18, -0.01);
       hat.rotation.x = -0.1;
-      hat.add(mesh(new THREE.CylinderGeometry(0.31, 0.32, 0.022, 18), mat("#d8b36a"), [0, 0, 0]));
-      hat.add(mesh(new THREE.ConeGeometry(0.185, 0.14, 16), mat("#e3c37e"), [0, 0.08, 0]));
-      hat.add(mesh(new THREE.CylinderGeometry(0.192, 0.2, 0.03, 16, 1, true), mat("#b4493d"), [0, 0.02, 0]));
+      hat.add(mesh(new THREE.CylinderGeometry(0.31, 0.32, 0.022, 18), mat("#a98d55"), [0, 0, 0]));
+      hat.add(mesh(new THREE.ConeGeometry(0.185, 0.14, 16), mat("#b99e63"), [0, 0.08, 0]));
+      hat.add(mesh(new THREE.CylinderGeometry(0.192, 0.2, 0.03, 16, 1, true), mat("#6e2a23"), [0, 0.02, 0]));
       this.head.add(hat);
       return;
     }
@@ -492,11 +570,12 @@ export class CatModel {
       return;
     }
     if (accessory === "scarf") {
-      const scarf = mat("#d84a3d", { roughness: 0.9 });
+      const scarf = mat("#7e2b26", { roughness: 0.92 });
       this.rig.add(
         mesh(new THREE.TorusGeometry(0.168, 0.05, 8, 20), scarf, [0, 0.83, 0.36], [1, 1, 1], [Math.PI / 2 - 0.35, 0, 0]),
         mesh(new THREE.BoxGeometry(0.1, 0.24, 0.035), scarf, [0.09, 0.69, 0.46], undefined, [0.2, 0, 0.12]),
-        mesh(new THREE.BoxGeometry(0.1, 0.02, 0.04), mat("#f1d48a"), [0.09, 0.585, 0.485], undefined, [0.2, 0, 0.12])
+        mesh(new THREE.BoxGeometry(0.1, 0.02, 0.04), mat("#b99755"), [0.09, 0.585, 0.485], undefined, [0.2, 0, 0.12]),
+        mesh(new THREE.BoxGeometry(0.055, 0.2, 0.03), scarf, [-0.085, 0.69, 0.47], undefined, [0.3, 0, -0.16])
       );
     }
   }

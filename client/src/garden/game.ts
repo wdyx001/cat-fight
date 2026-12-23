@@ -3177,7 +3177,12 @@ export class Game {
       defender.action = null;
     }
     defender.stagger = Math.max(defender.stagger, GARDEN_RULES.hitStaggerMs / 1000);
+    // 类魂式“架势/精力”消耗：满士气暴击清空；其余攻击命中后按轻/重扣士气。
     if (crit) attacker.morale = 0;
+    else {
+      const cost = heavy ? GARDEN_RULES.attack.heavyMoraleCost : GARDEN_RULES.attack.lightMoraleCost;
+      attacker.morale = clamp(attacker.morale - cost, 0, GARDEN_RULES.maxMorale);
+    }
 
     // ---- 打击演出：飘字、爪痕、火花、顿帧、镜头冲击 ----
     const hitPos = this.fighterFloatPos(defender);

@@ -34,6 +34,9 @@ export const GARDEN_RULES = {
     heavyMultiplier: 1.45,
     heavyFlat: 2,
     critMultiplier: 1.6,
+    /** 攻击（命中或落空）后消耗的士气：轻拍 / 重拍。 */
+    lightMoraleCost: 4,
+    heavyMoraleCost: 7,
     range: 3.3
   },
   hitStaggerMs: 320,
@@ -143,4 +146,3 @@ export function faceTitle(face: number): string {
   if (face >= 0) return "小区新面孔";
   return "远近闻名的显眼包";
 }
-

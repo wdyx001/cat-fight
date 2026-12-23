@@ -67,7 +67,7 @@ renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.98;
+renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -261,12 +261,15 @@ hud.onToggleVoice = () => {
   return enabled;
 };
 
-/** 进入联机猫猫斗：先按单机流程进场，再连接 garden3d 房间；失败自动留在单机。 */
-async function connectOnline(): Promise<void> {
+/** 进入联机猫猫斗：创建房间或凭房间码加入；失败自动留在单机。 */
+async function connectOnline(mode: "create" | "join" = "create", roomCode = ""): Promise<void> {
   if (net || game.online) return;
-  hud.setNetStatus("联机连接中…", "warn");
+  hud.setNetStatus(mode === "join" ? "加入房间中…" : "创建房间中…", "warn");
   const candidate = new GardenNet();
-  candidate.onSnapshot = (snapshot) => game.applyNetSnapshot(snapshot);
+  candidate.onSnapshot = (snapshot) => {
+    game.applyNetSnapshot(snapshot);
+    if (snapshot.roomCode) hud.setRoomCode(snapshot.roomCode);
+  };
   candidate.onEvent = (event) => game.handleNetEvent(event);
   candidate.onStatus = (status, text) => {
     if (status === "online") {
@@ -275,27 +278,43 @@ async function connectOnline(): Promise<void> {
       hud.setNetStatus(text, "warn");
     } else if (status === "error") {
       hud.setNetStatus(null);
-      hud.toast(`${text}，已留在单机模式（刷新页面可重试联机）。`, "bad", 4600);
+      hud.setRoomCode(null);
+      hud.toast(`${text}，已留在单机模式（刷新页面可重试）。`, "bad", 4600);
       if (game.online) game.setOnline(null);
       net = null;
     } else if (status === "left") {
       hud.setNetStatus(null);
+      hud.setRoomCode(null);
     }
   };
   try {
-    await candidate.join(game.player.name, game.getTitle(), hud.getAppearance());
+    if (mode === "join") {
+      await candidate.joinRoomByCode(roomCode, game.player.name, game.getTitle(), hud.getAppearance());
+    } else {
+      await candidate.createRoom(game.player.name, game.getTitle(), hud.getAppearance());
+    }
     net = candidate;
     game.setOnline(candidate, candidate.sessionId);
   } catch {
     net = null;
     hud.setNetStatus(null);
-    hud.toast("联机服务器没开或连接失败，已留在单机模式。", "bad", 4200);
+    hud.setRoomCode(null);
+    hud.toast(
+      mode === "join" ? "加入房间失败：房间码不存在或房间已关闭。" : "联机服务器没开或创建房间失败，已留在单机模式。",
+      "bad",
+      4200
+    );
   }
 }
 
 hud.onStartOnline = () => {
   startGame();
-  void connectOnline();
+  void connectOnline("create");
+};
+
+hud.onJoinRoom = (code: string) => {
+  startGame();
+  void connectOnline("join", code);
 };
 
 gameCanvas.addEventListener("click", () => {

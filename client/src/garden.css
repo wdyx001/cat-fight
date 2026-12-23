@@ -2731,7 +2731,7 @@ body {
 
 /* 场景：去饱和 + 压暗，叠加暗角/冷雾，出“黄昏墓园”感 */
 #game-canvas {
-  filter: saturate(0.8) contrast(1.06) brightness(0.9);
+  filter: saturate(0.86) contrast(1.05) brightness(1.02);
 }
 
 .scene-vignette {
@@ -3426,4 +3426,83 @@ body {
 
 .rotate-phone {
   border-color: #c9a86a;
+}
+
+/* ---------- 房间码联机 ---------- */
+.room-join-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+#room-code-input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #5d4c33;
+  border-radius: 3px;
+  background: #0f0e0c;
+  color: #e3d7bf;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+}
+
+#room-code-input::placeholder {
+  color: #6f6556;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.join-room-btn {
+  flex: 0 0 auto;
+  height: 40px;
+  padding: 0 16px;
+  border: 1px solid #8c7650;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #241d14, #15120e);
+  color: #e8dcc2;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.7), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.join-room-btn:hover {
+  box-shadow: 0 0 14px rgba(201, 168, 106, 0.25), 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.join-room-btn:disabled {
+  opacity: 0.5;
+}
+
+.room-code {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  color: #c9a86a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  pointer-events: auto;
+}
+
+.room-code b {
+  padding: 2px 8px;
+  border: 1px solid #6d5a3c;
+  border-radius: 2px;
+  background: #16130f;
+  color: #f0e2c2;
+  font-size: 14px;
+  letter-spacing: 0.18em;
+}
+
+.room-code .mini-btn {
+  padding: 3px 7px;
+  font-size: 10px;
 }

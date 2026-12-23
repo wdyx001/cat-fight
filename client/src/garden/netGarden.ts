@@ -53,22 +53,56 @@ export class GardenNet implements GardenNetBridge {
     this.client = new Client(endpoint);
   }
 
-  async join(name: string, title: string, appearance: Appearance): Promise<void> {
+  /** 创建一个新房间（其他玩家用房间码加入）。 */
+  async createRoom(name: string, title: string, appearance: Appearance): Promise<void> {
     this.leaving = false;
-    this.setStatus("connecting", "联机连接中…");
+    this.setStatus("connecting", "正在创建房间…");
     const options = { name, title, appearance };
     try {
-      // 优先加入已有的「幸福花园」房间；一个房间都没有时才创建新房间。
-      let room: Room;
-      try {
-        room = await this.client.join(GARDEN3D_ROOM_NAME, options);
-      } catch {
-        room = await this.client.create(GARDEN3D_ROOM_NAME, options);
-      }
+      const room: Room = await this.client.create(GARDEN3D_ROOM_NAME, options);
       this.attachRoom(room);
       this.setStatus("online", "联机中");
     } catch (err) {
-      this.setStatus("error", "联机服务器没开或连接失败");
+      this.setStatus("error", "创建房间失败（服务器没开或连接失败）");
+      throw err;
+    }
+  }
+
+  /** 用 5 位房间码加入朋友创建的房间。 */
+  async joinRoomByCode(code: string, name: string, title: string, appearance: Appearance): Promise<void> {
+    this.leaving = false;
+    const clean = code.trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,6}$/.test(clean)) {
+      this.setStatus("error", "房间码格式不对（4–6 位字母数字）");
+      throw new Error("bad room code");
+    }
+    this.setStatus("connecting", `正在查找房间 ${clean}…`);
+    let roomId = "";
+    try {
+      const res = await fetch(`/api/room-code/${encodeURIComponent(clean)}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("not found");
+      const data = (await res.json()) as { roomId?: string };
+      if (!data.roomId) throw new Error("not found");
+      roomId = data.roomId;
+    } catch {
+      this.setStatus("error", "房间不存在或已关闭");
+      throw new Error("room not found");
+    }
+    try {
+      const room: Room = await this.client.joinById(roomId, { name, title, appearance });
+      this.attachRoom(room);
+      this.setStatus("online", "联机中");
+    } catch (err) {
+      this.setStatus("error", "加入房间失败（房间可能已满或已关闭）");
+      throw err;
+    }
+  }
+
+  async join(name: string, title: string, appearance: Appearance): Promise<void> {
+    // 兼容旧调用：等价于创建新房间。
+    try {
+      await this.createRoom(name, title, appearance);
+    } catch (err) {
       throw err;
     }
   }

@@ -141,6 +141,8 @@ export class Hud {
   onResetProfile?: () => void;
   /** 点「联机猫猫斗」时触发；未设置则回退到单机开始。 */
   onStartOnline?: () => void;
+  /** 输入房间码点「加入房间」时触发；传入清洗后的房间码。 */
+  onJoinRoom?: (code: string) => void;
   onDifficultyChange?: (difficulty: AiDifficulty) => void;
   /** 切换「语音」开关（老吴 / 内个 / 居民 / 广播），返回切换后的状态。 */
   onToggleVoice?: () => boolean;
@@ -177,6 +179,12 @@ export class Hud {
   private readonly difficultyHint: HTMLElement;
   private readonly startOnlineBtn: HTMLButtonElement;
   private readonly netBadge: HTMLElement;
+  private readonly roomCodeInput: HTMLInputElement;
+  private readonly joinRoomBtn: HTMLButtonElement;
+  private readonly roomCodeEl: HTMLElement;
+  private readonly roomCodeText: HTMLElement;
+  private readonly roomCodeCopyBtn: HTMLButtonElement;
+  private roomCode = "";
 
   private eventTimer = 0;
   private centerTimer = 0;
@@ -218,6 +226,11 @@ export class Hud {
     this.difficultyHint = $("difficulty-hint");
     this.startOnlineBtn = asButton("start-online-btn");
     this.netBadge = $("net-badge");
+    this.roomCodeInput = $("room-code-input") as HTMLInputElement;
+    this.joinRoomBtn = asButton("join-room-btn");
+    this.roomCodeEl = $("room-code");
+    this.roomCodeText = $("room-code-text");
+    this.roomCodeCopyBtn = asButton("room-code-copy");
 
     this.nameInput.value = this.appearance.name;
     this.buildCustomizeOptions();
@@ -372,7 +385,7 @@ export class Hud {
     this.onAppearanceChange?.(this.getAppearance());
   }
 
-  private startFromUi(online = false): void {
+  private startFromUi(mode: "single" | "create" | "join" = "single", code = ""): void {
     const name = this.nameInput.value.trim().slice(0, 8) || "小橘";
     this.appearance.name = name;
     this.nameInput.value = name;
@@ -383,7 +396,9 @@ export class Hud {
     }
     this.startBtn.disabled = true;
     this.startOnlineBtn.disabled = true;
-    if (online && this.onStartOnline) this.onStartOnline();
+    this.joinRoomBtn.disabled = true;
+    if (mode === "join" && this.onJoinRoom) this.onJoinRoom(code);
+    else if (mode === "create" && this.onStartOnline) this.onStartOnline();
     else this.onStart?.();
   }
 
@@ -403,13 +418,41 @@ export class Hud {
       this.onUiClick?.();
       this.randomizeAppearance();
     });
-    this.startBtn.addEventListener("click", () => this.startFromUi(false));
+    this.startBtn.addEventListener("click", () => this.startFromUi("single"));
     this.startOnlineBtn.addEventListener("click", () => {
       this.onUiClick?.();
-      this.startFromUi(true);
+      this.startFromUi("create");
+    });
+    this.joinRoomBtn.addEventListener("click", () => {
+      const code = this.roomCodeInput.value.trim().toUpperCase();
+      if (!code) {
+        this.toast("先输入朋友给的房间码", "bad", 1800);
+        this.roomCodeInput.focus();
+        return;
+      }
+      this.onUiClick?.();
+      this.startFromUi("join", code);
+    });
+    this.roomCodeInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") this.joinRoomBtn.click();
+    });
+    this.roomCodeCopyBtn.addEventListener("click", () => {
+      if (!this.roomCode) return;
+      const text = this.roomCode;
+      const done = (): void => this.toast(`房间码已复制：${text}`, "good", 2000);
+      const fail = (): void => this.toast(`复制失败，请手动抄写房间码：${text}`, "bad", 2400);
+      try {
+        if (navigator.clipboard?.writeText) {
+          void navigator.clipboard.writeText(text).then(done, fail);
+          return;
+        }
+      } catch {
+        // ignore
+      }
+      fail();
     });
     this.nameInput.addEventListener("keydown", (event) => {
-      if (event.key === "Enter") this.startFromUi(false);
+      if (event.key === "Enter") this.startFromUi("single");
     });
 
     for (const button of this.hotkeys.querySelectorAll<HTMLButtonElement>("button.key")) {
@@ -847,6 +890,13 @@ export class Hud {
     if (!text) return;
     if (this.netBadge.textContent !== text) this.netBadge.textContent = text;
     this.netBadge.dataset.kind = kind;
+  }
+
+  /** HUD 显示当前房间码；传 null 隐藏（单机 / 断开）。 */
+  setRoomCode(code: string | null): void {
+    this.roomCode = code ?? "";
+    this.roomCodeEl.classList.toggle("hidden", !code);
+    if (code && this.roomCodeText.textContent !== code) this.roomCodeText.textContent = code;
   }
 
   // ------------------------------------------------------------ canvas 查询

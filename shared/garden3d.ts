@@ -74,6 +74,8 @@ export interface NetBattleSnapshot {
 export interface Garden3DSnapshot {
   serverTime: number;
   selfId: string;
+  /** 当前房间的分享码（5 位，创建房间时由服务器生成）。 */
+  roomCode?: string;
   players: NetPlayerSnapshot[];
   battle: NetBattleSnapshot | null;
   room: { players: number; max: number };

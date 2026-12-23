@@ -8,6 +8,7 @@ import { ROOM_NAME } from "../shared/protocol";
 import { GARDEN3D_ROOM_NAME } from "../shared/garden3d";
 import { CatFightRoom } from "./CatFightRoom";
 import { Garden3DRoom } from "./Garden3DRoom";
+import { normalizeRoomCode, resolveRoomCode } from "./roomCodes";
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -77,6 +78,17 @@ function staticRequestListener(root: string): http.RequestListener {
     if (url.pathname === "/health") {
       res.writeHead(200, { "content-type": "application/json; charset=utf-8" });
       res.end(JSON.stringify({ ok: true, room: ROOM_NAME, serverTime: Date.now() }));
+      return;
+    }
+
+    if (url.pathname.startsWith("/api/room-code/")) {
+      const code = normalizeRoomCode(decodeURIComponent(url.pathname.slice("/api/room-code/".length)));
+      const roomId = resolveRoomCode(code);
+      res.writeHead(roomId ? 200 : 404, {
+        "content-type": "application/json; charset=utf-8",
+        "cache-control": "no-store"
+      });
+      res.end(JSON.stringify(roomId ? { ok: true, roomCode: code, roomId } : { ok: false, error: "room_not_found" }));
       return;
     }
 

@@ -199,14 +199,15 @@ it("garden3d：服务器权威猫猫斗（老吴/轻拍/哈气打断/重拍/缠�
   expect(b.self()?.stagger ?? 0).toBeGreaterThan(0.3);
   expect(a.events.some((e) => e.kind === "haha")).toBe(true);
 
-  // 等 A 的哈气动作结束，重拍（heavy）命中：士气 7+6=13 → 下爪 9 → 重拍 round(9*1.45+2) = 15。
+  // 等 A 的哈气动作结束，重拍（heavy）命中：轻拍后士气 7-4=3，哈气 +6 → 9；
+  // 下爪 7 → 重拍 round(7*1.45+2) = 12；命中后再扣 7 → 2。
   await a.waitFor((c) => c.self()?.action === null, 1500, "A haha finished");
   const hpBeforeHeavy = b.self()!.hp;
   a.f(true);
   await sleep(70);
   a.f(false);
   await b.waitFor((c) => (c.self()?.hp ?? 999) < hpBeforeHeavy, 2000, "B hit by heavy");
-  expect(hpBeforeHeavy - b.self()!.hp).toBe(15);
+  expect(hpBeforeHeavy - b.self()!.hp).toBe(12);
 
   // 长按 F 0.65s → 缠斗；只计有效点击（≥80ms 间隔、上限 37）。
   await sleep(1300);
