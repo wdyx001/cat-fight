@@ -174,6 +174,22 @@ try {
   await waitGameTime(0.2);
   await shot("garden-mobile-03-battle.png");
   check("手机战斗 HUD 显示", await page.locator("#battle-hud").isVisible());
+  const cards = await page.evaluate(() => {
+    const rect = (sel) => {
+      const el = document.querySelector(sel);
+      if (!el) return null;
+      const r = el.getBoundingClientRect();
+      return { left: Math.round(r.left), right: Math.round(r.right), top: Math.round(r.top), bottom: Math.round(r.bottom) };
+    };
+    return {
+      self: rect("#battle-hud .fighter-card.self"),
+      enemy: rect("#battle-hud .fighter-card.enemy"),
+      width: window.innerWidth,
+      height: window.innerHeight
+    };
+  });
+  const inside = (r) => r && r.left >= -1 && r.top >= -1 && r.right <= cards.width + 1 && r.bottom <= cards.height + 1;
+  check("手机战斗双方状态栏完整可见", inside(cards.self) && inside(cards.enemy), JSON.stringify(cards));
   const qPoint = await page.evaluate(() => {
     const button = document.querySelector('.key[data-action="q"]');
     const rect = button.getBoundingClientRect();

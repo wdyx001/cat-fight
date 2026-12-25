@@ -2535,8 +2535,26 @@ kbd {
 
   .battle-hud {
     top: 4px;
-    transform: scale(0.78);
+    width: calc(100vw - 16px);
+    /* 保留 translateX(-50%) 才能居中；之前只写 scale 会让整个战斗 HUD 向右偏移，对方状态栏被挤出屏幕。 */
+    transform: translateX(-50%) scale(0.78);
     transform-origin: top center;
+  }
+
+  .fighter-card {
+    padding: 6px 8px 6px;
+  }
+
+  .fighter-card .stat-row {
+    gap: 4px;
+  }
+
+  .fighter-card .stat-label {
+    font-size: 9px;
+  }
+
+  .fighter-card .stat-value {
+    font-size: 11px;
   }
 }
 

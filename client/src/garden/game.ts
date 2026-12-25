@@ -60,11 +60,11 @@ interface RemotePlayer {
 
 const WALK_SPEED = 4.15;
 /** 远端玩家渲染延迟：略大于快照间隔（约 10Hz），可平滑运动、隐藏隧道抖动。 */
-const NET_INTERP_MIN_MS = 150;
-const NET_INTERP_MAX_MS = 420;
+const NET_INTERP_MIN_MS = 200;
+const NET_INTERP_MAX_MS = 650;
 const NET_SAMPLE_LIMIT = 12;
 /** idle / walk 切换的迟滞时间。 */
-const NET_POSE_HYSTERESIS = 0.12;
+const NET_POSE_HYSTERESIS = 0.16;
 const LOOK_SENSITIVITY = 0.00235;
 const LIFE_DECAY = { hunger: 0.12, water: 0.15, energy: 0.075, mood: 0.03, needLitter: 0.1 };
 const DEFAULT_LIFE = { hunger: 82, water: 78, energy: 88, mood: 70, needLitter: 38 };
@@ -343,6 +343,7 @@ export class Game {
   private netSnapshot: Garden3DSnapshot | null = null;
   private netLastServerTime = 0;
   private netLastRecvAt = 0;
+  private netJitter = 0;
   private netTHold = false;
   private netFDown = false;
   private netLocalEscape = 0;
@@ -3850,8 +3851,15 @@ export class Game {
   applyNetSnapshot(snap: Garden3DSnapshot): void {
     if (!this.online) return;
     this.netSnapshot = snap;
+    const nowMs = performance.now();
+    if (this.netLastRecvAt > 0 && this.netLastServerTime > 0) {
+      const recvGap = nowMs - this.netLastRecvAt;
+      const serverGap = snap.serverTime - this.netLastServerTime;
+      const rawJitter = Math.abs(recvGap - serverGap);
+      this.netJitter = this.netJitter > 0 ? this.netJitter * 0.8 + rawJitter * 0.2 : rawJitter;
+    }
     this.netLastServerTime = snap.serverTime;
-    this.netLastRecvAt = performance.now();
+    this.netLastRecvAt = nowMs;
     if (snap.selfId) this.netSelfId = snap.selfId;
     const seen = new Set<string>();
     const grappleIds = snap.battle?.grapple ? new Set([snap.battle.grapple.a, snap.battle.grapple.b]) : null;
@@ -3937,7 +3945,7 @@ export class Game {
       const dz = entry.z - p.pos.z;
       // 本地移动是客户端预测的；服务器回显只用于极端失步（传送 / 重生）纠正，
       // 否则在有延迟的隧道里会把玩家不断往回拽，造成抖动。
-      if (Math.hypot(dx, dz) > 5.0 && !p.busy && !p.flight) {
+      if (Math.hypot(dx, dz) > 8.0 && !p.busy && !p.flight) {
         p.pos.set(entry.x, 0, entry.z);
         p.heading = entry.yaw;
         p.targetHeading = entry.yaw;
@@ -4138,8 +4146,8 @@ export class Game {
     const nowMs = performance.now();
     const nowSec = nowMs / 1000;
     // 自适应延迟：RTT 越大，插值缓冲越长，用来吸收公网隧道的抖动与批量到达。
-    const rtt = this.netBridge?.getRttMs?.() ?? 220;
-    const delayMs = clamp(120 + rtt * 0.6, NET_INTERP_MIN_MS, NET_INTERP_MAX_MS);
+    const rtt = this.netBridge?.getRttMs?.() ?? 240;
+    const delayMs = clamp(150 + rtt * 0.8 + this.netJitter * 2.0, NET_INTERP_MIN_MS, NET_INTERP_MAX_MS);
     const serverNowMs = this.netLastServerTime + (nowMs - this.netLastRecvAt);
     const renderTime = serverNowMs - delayMs;
     for (const remote of this.remotePlayers.values()) {
@@ -4176,10 +4184,15 @@ export class Game {
         }
       }
       // 低通速度：用位移判断是否在走，不依赖可能抖动的 moving 标志。
-      const moved = Math.hypot(x - remote.pos.x, z - remote.pos.z);
+      const prevX = remote.pos.x;
+      const prevZ = remote.pos.z;
+      // 轻微低通：抹平插值 / 外推切换瞬间的微小跳变（约 50ms 时间常数）。
+      const kPos = Math.min(1, dt * 20);
+      remote.pos.x += (x - remote.pos.x) * kPos;
+      remote.pos.z += (z - remote.pos.z) * kPos;
+      const moved = Math.hypot(remote.pos.x - prevX, remote.pos.z - prevZ);
       const instSpeed = moved / Math.max(dt, 0.001);
       remote.smoothSpeed += (instSpeed - remote.smoothSpeed) * Math.min(1, dt * 6);
-      remote.pos.set(x, 0, z);
       remote.yaw = yaw;
       remote.pos.y = 0;
       remote.model.group.position.copy(remote.pos);
@@ -4196,7 +4209,10 @@ export class Game {
         else if (remote.actionType === "attack") pose = remote.morale >= GARDEN_RULES.maxMorale ? "crit" : "attack";
         else if (remote.actionType === "heavy") pose = "heavy";
         else pose = "idle";
-      } else if (remote.smoothSpeed > 0.6) pose = "walk";
+      } else {
+        // 带滞回的速度阈值：避免在阈值附近来回切换 walk / idle 造成角色“频闪”。
+        if (remote.smoothSpeed > (remote.appliedPose === "walk" ? 0.35 : 0.8)) pose = "walk";
+      }
       this.applyRemotePose(remote, pose, nowSec);
       remote.model.update(dt);
     }

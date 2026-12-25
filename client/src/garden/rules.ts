@@ -35,8 +35,8 @@ export const GARDEN_RULES = {
     heavyFlat: 2,
     critMultiplier: 1.6,
     /** 攻击命中后消耗的士气：轻拍 / 重拍。 */
-    lightMoraleCost: 10,
-    heavyMoraleCost: 18,
+    lightMoraleCost: 12,
+    heavyMoraleCost: 35,
     range: 3.3
   },
   hitStaggerMs: 320,
