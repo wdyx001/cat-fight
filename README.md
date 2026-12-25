@@ -240,8 +240,9 @@ Windows PowerShell 如提示禁止运行脚本，请用 `npm.cmd` / `npx.cmd`。
 
 - 第一人称可见两只前爪（跟随毛色染色）：走路摆动、出爪挥击、哈气抬爪、缠斗交替前推、嚼口香糖时抬起。
 - 手机端：右上角 `☰ 菜单` 收拢视角 / 音效 / 事件 / 说明；帮助面板切换为单列并显示战绩称号；
-  手机端固定横屏：竖屏时显示「请把手机横过来」引导，横过来自动进入；点「锁定横屏」会尝试全屏并锁定横屏
-  （Android Chrome 支持，iPhone 需手动旋转）。横屏布局压扁 HUD、缩小摇杆与功能键、不横向溢出；
+  手机端固定横屏：竖屏时显示「请把手机横过来」引导，横过来自动进入；点任意位置或「锁定横屏」会自动尝试全屏并锁定横屏
+  （Android Chrome 支持；系统不允许时会提示「无法自动锁定，请手动旋转手机」；iPhone Safari 需手动旋转，或「添加到主屏幕」以横屏全屏启动）。
+  横屏布局压扁 HUD、缩小摇杆与功能键、不横向溢出；
   触屏设备像素比上限 1.5，给更精细的模型留性能余量。
 - 桌面端保留指针锁；`Esc` 释放鼠标后可点 HUD 按钮（如 `？说明`）。
 
@@ -474,7 +475,7 @@ npm run test:garden:v02        # 13 项 v0.2 新能力验收（NPC 生态/互殴
 npm run test:garden:online     # 10 项联机双浏览器验收（默认打开 http://127.0.0.1:2567/garden.html）
 npm run test:garden:camera     # 9 项视角可转动验收（鼠标左右键拖动 / 触屏拖动 / 战斗环绕 / R 回正 / 第一人称）
 npm run test:garden:audio      # 9 项语音 / 音效验收（总线 / 脚步 / 居民台词 / 老吴 / 内个 / 语音开关）
-npm run test:garden:mobile     # 17 项手机横屏 + 竖屏引导验收
+npm run test:garden:mobile     # 18 项手机横屏 + 竖屏引导验收
 npm run build                  # tsc + Vite 多入口构建（index + garden）
 ```
 
@@ -635,7 +636,7 @@ cat-fight/
 │  ├─ garden-camera.mjs        v0.4 新增：9 项视角可转动验收
 │  ├─ garden-audio.mjs         v0.5 新增：13 项语音 / 音效 / 真实猫声验收
 │  ├─ gardenModels.test.ts     v0.6 新增：4 项角色建模单测
-│  └─ garden-mobile.mjs        17 项手机横屏 + 竖屏引导验收
+│  └─ garden-mobile.mjs        18 项手机横屏 + 竖屏引导验收
 ├─ client/public/sounds/cats/   v0.6 / v0.7：18 段真实猫咪录音（含 chatter_1~4 短音节）+ CREDITS.md（作者 / 来源 / 许可）
 ├─ docs/
 │  ├─ KUKU_P0_交付说明.md
