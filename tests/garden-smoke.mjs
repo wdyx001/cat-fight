@@ -178,8 +178,12 @@ try {
   // 敌方出爪，X 在判定窗口内哈气：不掉血并拿到反击窗口。
   const beforeBlock = await state();
   await page.evaluate(() => window.__garden.game.debugSetEnemyPassive(true));
+  // 等上一个动作（G）彻底结束后再按 X，避免偶发丢键导致哈气没起手。
+  await page.waitForFunction(() => window.__garden.game.battle?.self.action === null, null, { timeout: 3000 });
   await page.keyboard.press("KeyX");
-  await waitGameTime(0.1);
+  await page.waitForFunction(() => window.__garden.game.battle?.self.action?.type === "x", null, { timeout: 2000 });
+  // 立即让敌方出爪（轻拍前摇 160ms，会在哈气 80–420ms 的有效窗口内命中）。
+  // 这里不再额外等待：慢速无头渲染下 waitGameTime(0.1) 可能实际过了 200ms+，会把出爪拖出有效窗口。
   await page.evaluate(() => window.__garden.game.debugEnemyStartAttack());
   await waitGameTime(0.22);
   const afterBlock = await state();

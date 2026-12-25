@@ -5,6 +5,7 @@ import { GardenNet } from "./netGarden";
 import { CatPreview } from "./preview";
 import { Hud } from "./ui";
 import { World } from "./world";
+import { getLogicalViewport, rotateScreenDelta, updateStageState } from "./viewport";
 
 const gameCanvas = document.getElementById("game-canvas") as HTMLCanvasElement;
 const previewCanvas = document.getElementById("preview-canvas") as HTMLCanvasElement;
@@ -12,32 +13,13 @@ const previewCanvas = document.getElementById("preview-canvas") as HTMLCanvasEle
 const coarsePointer = window.matchMedia("(pointer: coarse)").matches;
 const maxPixelRatio = coarsePointer ? 1.5 : 2;
 
-// ------------------------------------------------------------ 手机端固定横屏
-const rotateGate = document.getElementById("rotate-gate");
-const rotateLockBtn = document.getElementById("rotate-lock-btn");
-const orientationMq = window.matchMedia("(orientation: portrait)");
+// ------------------------------------------------------------ 手机端只有横屏（默认横屏）
+// 竖屏视口下把整个舞台旋转 90° 始终以横屏布局显示（不存在竖屏页面）；
+// 任意触摸时再尝试全屏并锁定系统横屏（Android Chrome 支持，成功后手机自动转成横屏）。
 let orientationLocked = false;
-let orientationLockFailed = false;
 let orientationLockPending = false;
 
-function isPhonePortrait(): boolean {
-  return coarsePointer && window.innerHeight > window.innerWidth;
-}
-
-function syncOrientationGate(): void {
-  const portrait = isPhonePortrait();
-  document.documentElement.classList.toggle("phone-portrait", portrait);
-  rotateGate?.classList.toggle("visible", portrait);
-  if (rotateLockBtn) {
-    rotateLockBtn.textContent = orientationLocked
-      ? "已锁定横屏"
-      : orientationLockFailed
-        ? "无法自动锁定，请手动旋转手机"
-        : "锁定横屏";
-  }
-}
-
-/** 锁定横屏：优先直接锁方向（部分 Android WebView 支持），不行再请求全屏后锁定（Android Chrome）。 */
+/** 尝试锁定系统横屏：优先直接锁方向（部分 Android WebView 支持），不行再请求全屏后锁定（Android Chrome）。 */
 async function lockLandscape(): Promise<boolean> {
   if (!coarsePointer || orientationLocked || orientationLockPending) return orientationLocked;
   orientationLockPending = true;
@@ -70,16 +52,10 @@ async function lockLandscape(): Promise<boolean> {
     orientationLocked = false;
   } finally {
     orientationLockPending = false;
-    orientationLockFailed = !orientationLocked;
   }
-  syncOrientationGate();
   return orientationLocked;
 }
 
-rotateLockBtn?.addEventListener("click", () => {
-  orientationLockFailed = false;
-  void lockLandscape();
-});
 // 手机端：任意一次触摸/点击都尝试锁定横屏（必须在用户手势内发起）。
 if (coarsePointer) {
   const autoLock = (): void => {
@@ -91,13 +67,9 @@ if (coarsePointer) {
 document.addEventListener("fullscreenchange", () => {
   // 退出全屏时浏览器会解除方向锁；重置状态，下次点击重新锁定。
   if (!document.fullscreenElement && orientationLocked) orientationLocked = false;
-  syncOrientationGate();
 });
-window.addEventListener("resize", syncOrientationGate);
-window.addEventListener("orientationchange", syncOrientationGate);
-screen.orientation?.addEventListener?.("change", syncOrientationGate);
-orientationMq.addEventListener?.("change", syncOrientationGate);
-syncOrientationGate();
+// 初始舞台：竖屏则立即旋转成横屏舞台（CSS 负责旋转，JS 负责逻辑尺寸）。
+updateStageState();
 
 const renderer = new THREE.WebGLRenderer({
   canvas: gameCanvas,
@@ -105,7 +77,8 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: "high-performance"
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
-renderer.setSize(window.innerWidth, window.innerHeight, false);
+const initialViewport = getLogicalViewport();
+renderer.setSize(initialViewport.width, initialViewport.height, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.05;
@@ -114,7 +87,7 @@ renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const world = new World(scene);
-const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.08, 340);
+const camera = new THREE.PerspectiveCamera(58, initialViewport.width / Math.max(1, initialViewport.height), 0.08, 340);
 scene.add(camera);
 const audio = new GameAudio();
 const hud = new Hud();
@@ -483,8 +456,10 @@ function updateStick(event: PointerEvent): void {
   const rect = touchStick.getBoundingClientRect();
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  let dx = (event.clientX - cx) / (rect.width / 2);
-  let dy = (cy - event.clientY) / (rect.height / 2);
+  // 屏幕位移 → 舞台逻辑位移（竖屏强制横屏时舞台旋转了 90°）。
+  const delta = rotateScreenDelta(event.clientX - cx, event.clientY - cy);
+  let dx = delta.dx / (rect.width / 2);
+  let dy = -delta.dy / (rect.height / 2);
   const length = Math.hypot(dx, dy);
   if (length > 1) {
     dx /= length;
@@ -538,15 +513,14 @@ gameCanvas.addEventListener("pointerdown", (event) => {
 });
 gameCanvas.addEventListener("pointermove", (event) => {
   if (event.pointerId !== lookPointerId) return;
-  const dx = event.clientX - lastLookX;
-  const dy = event.clientY - lastLookY;
+  const delta = rotateScreenDelta(event.clientX - lastLookX, event.clientY - lastLookY);
   lastLookX = event.clientX;
   lastLookY = event.clientY;
-  if (dx === 0 && dy === 0) return;
-  lookDragDistance += Math.hypot(dx, dy);
+  if (delta.dx === 0 && delta.dy === 0) return;
+  lookDragDistance += Math.hypot(delta.dx, delta.dy);
   // 触屏手指比鼠标拖得更“粗”，给 1.35 倍；鼠标拖拽 1.12 倍。
   const scale = event.pointerType === "touch" ? 1.35 : 1.12;
-  game.look(dx * scale, dy * scale);
+  game.look(delta.dx * scale, delta.dy * scale);
 });
 function releaseLook(event: PointerEvent): void {
   if (event.pointerId !== lookPointerId) return;
@@ -671,8 +645,8 @@ function updateCamera(dt: number, time: number): void {
 }
 
 function resize(): void {
-  const width = window.innerWidth;
-  const height = window.innerHeight;
+  updateStageState();
+  const { width, height } = getLogicalViewport();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxPixelRatio));
   renderer.setSize(width, height, false);
   camera.aspect = width / Math.max(1, height);

@@ -143,11 +143,14 @@ it("garden3d：加入房间、同步外观与位置、服务器判定 1 秒对�
   expect(a.other()?.name).toBe("奶牛");
   expect(a.snapshot!.room.players).toBe(2);
 
-  // 移动同步（单条 move 的步长有上限，这里走一小步）。
-  a.move(1.5, 34.8, Math.PI / 2);
+  // 移动同步（单条 move 的步长有上限 3.2m，出生点随机，这里相对当前位置走一小步并背对视线的方向）。
+  const aStart = a.self()!;
+  const moveX = aStart.x >= 0 ? aStart.x - 1.2 : aStart.x + 1.2;
+  const moveZ = aStart.z - 1.0;
+  a.move(moveX, moveZ, -Math.PI / 2);
   await b.waitFor((c) => {
     const p = c.other();
-    return !!p && Math.abs(p.x - 1.5) < 0.05 && Math.abs(p.z - 34.8) < 0.05;
+    return !!p && Math.abs(p.x - moveX) < 0.05 && Math.abs(p.z - moveZ) < 0.05;
   }, 2000, "B sees A move");
 
   // 互相对视 1 秒 → 开战。

@@ -28,6 +28,7 @@ import type { GardenNetBridge } from "./netGarden";
 import type { Garden3DEvent, Garden3DSnapshot, NetPlayerSnapshot } from "../../../shared/garden3d";
 import { Vfx } from "./vfx";
 import { World, type Interactable, type LifeEffects } from "./world";
+import { getLogicalViewport } from "./viewport";
 
 /** 联机对端玩家（由服务器快照驱动）。 */
 interface RemotePlayer {
@@ -2232,8 +2233,7 @@ export class Game {
 
   updateNameplates(camera: THREE.PerspectiveCamera): void {
     if (!this.started || this.state === "battle" || this.state === "menu") return;
-    const width = window.innerWidth;
-    const height = window.innerHeight;
+    const { width, height } = getLogicalViewport();
     for (const npc of this.npcs) {
       const worldPos = this.tmpVec.set(npc.pos.x, npc.pos.y + npc.model.height + 0.32, npc.pos.z);
       const visible = this.nameplateVisible(worldPos, camera, 30);
@@ -4774,7 +4774,10 @@ export class Game {
     enemy.counterReady = 0;
     b.aiPlan = null;
     b.aiCooldown = 99;
-    return this.enemyStartAttack();
+    const started = this.enemyStartAttack();
+    // enemyStartAttack() 会把冷却改成正常值；调试接口约定调用后保持“被动”，这里恢复成不再自动出爪。
+    b.aiCooldown = 99;
+    return started;
   }
 
   debugTriggerEvent(id?: string): boolean {

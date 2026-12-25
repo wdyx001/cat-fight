@@ -75,6 +75,17 @@ kbd {
   overflow: hidden;
 }
 
+/* 手机端只有横屏：竖屏视口下把整个舞台顺时针旋转 90°，始终以横屏布局显示（不再有竖屏界面）。 */
+html.force-landscape #app {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: var(--app-vw);
+  height: var(--app-vh);
+  transform-origin: top left;
+  transform: rotate(90deg) translateY(-100%);
+}
+
 #game-canvas {
   position: absolute;
   inset: 0;
@@ -793,7 +804,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 10px;
-  max-width: min(760px, calc(100vw - 380px));
+  max-width: min(760px, calc(var(--app-vw, 100vw) - 380px));
   padding: 8px 16px 8px 12px;
   transform: translateX(-50%) rotate(-0.7deg);
   border: 2.5px solid #1f1a13;
@@ -922,7 +933,7 @@ kbd {
   grid-template-columns: minmax(260px, 1fr) auto minmax(260px, 1fr);
   align-items: start;
   gap: 12px;
-  width: min(1220px, calc(100vw - 28px));
+  width: min(1220px, calc(var(--app-vw, 100vw) - 28px));
   transform: translateX(-50%);
 }
 
@@ -1152,7 +1163,7 @@ kbd {
   position: absolute;
   left: 50%;
   top: 190px;
-  width: min(450px, calc(100vw - 32px));
+  width: min(450px, calc(var(--app-vw, 100vw) - 32px));
   padding: 10px 16px 11px;
   transform: translateX(-50%) rotate(0.7deg);
   border: 3px solid #1e1913;
@@ -1298,7 +1309,7 @@ kbd {
   flex-direction: column;
   align-items: center;
   gap: 5px;
-  width: min(330px, calc(100vw - 40px));
+  width: min(330px, calc(var(--app-vw, 100vw) - 40px));
   transform: translateX(-50%);
   padding: 7px 12px 9px;
   border: 2px solid #1f1a13;
@@ -1329,7 +1340,7 @@ kbd {
   flex-direction: column-reverse;
   align-items: flex-start;
   gap: 6px;
-  max-width: min(390px, calc(100vw - 36px));
+  max-width: min(390px, calc(var(--app-vw, 100vw) - 36px));
   pointer-events: none;
 }
 
@@ -1584,7 +1595,7 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 12px;
-  max-width: min(940px, calc(100vw - 400px));
+  max-width: min(940px, calc(var(--app-vw, 100vw) - 400px));
   color: #fff1d8;
   font-size: 10.5px;
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.65);
@@ -1770,7 +1781,7 @@ kbd {
 .help-card {
   position: relative;
   width: min(760px, 100%);
-  max-height: calc(100vh - 48px);
+  max-height: calc(var(--app-vh, 100vh) - 48px);
   overflow: auto;
   padding: 28px 30px 24px;
   border: 3px solid #201b14;
@@ -2028,7 +2039,7 @@ kbd {
 
   .event-banner {
     top: 12px;
-    max-width: calc(100vw - 24px);
+    max-width: calc(var(--app-vw, 100vw) - 24px);
   }
 }
 
@@ -2218,12 +2229,12 @@ kbd {
 
   .battle-hud {
     top: 6px;
-    width: calc(100vw - 12px);
+    width: calc(var(--app-vw, 100vw) - 12px);
   }
 
   .grapple-ui {
     top: 132px;
-    width: calc(100vw - 20px);
+    width: calc(var(--app-vw, 100vw) - 20px);
   }
 
   .help-grid {
@@ -2467,7 +2478,7 @@ kbd {
 }
 
 /* 手机横屏：把 HUD 压扁，给战斗画面让位 */
-@media (orientation: landscape) and (max-height: 520px) {
+@media (orientation: landscape) and (max-height: 520px), (orientation: portrait) and (pointer: coarse) {
   .life-panel {
     width: 228px;
     padding: 5px 7px;
@@ -2535,7 +2546,7 @@ kbd {
 
   .battle-hud {
     top: 4px;
-    width: calc(100vw - 16px);
+    width: calc(var(--app-vw, 100vw) - 16px);
     /* 保留 translateX(-50%) 才能居中；之前只写 scale 会让整个战斗 HUD 向右偏移，对方状态栏被挤出屏幕。 */
     transform: translateX(-50%) scale(0.78);
     transform-origin: top center;

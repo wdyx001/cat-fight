@@ -10,7 +10,7 @@
 > **公网固定网址（2026-12-21 开通）**：**https://catfight2026.serveousercontent.com/garden.html**
 > —— 本机服务器 + Serveo 免费账号预约子域名 + SSH 密钥隧道（`固定网址.cmd` / `tools/serveo-tunnel.ps1`，
 > 已加 Windows 开机自启；电脑关机时暂时打不开）。首次打开出现英文提示页点 **Continue to Site**。
-> 手机端固定横屏（竖屏显示「请把手机横过来」）。详见 `docs/公网分享说明.md`。
+> 手机端只有横屏：竖屏打开时自动把整个舞台旋转 90°（不再有竖屏页面/引导），触摸时自动尝试全屏并锁定横屏。详见 `docs/公网分享说明.md`。
 
 > **v1.0（2026-12-21 凌晨）**：按用户给的参考视频 **BV1wX8d6gEb2 前 20 秒**（“老吴。啊囔囔囔囔…”）实测重做 Q / C：
 > - 拆解结果（频谱 + 自相关基频 + 语音识别 + 弹幕时间轴）：**「内个」= 约 0.25–1.75s 的 5 声连串短喵**，每声 ≈0.3s、
@@ -240,8 +240,8 @@ Windows PowerShell 如提示禁止运行脚本，请用 `npm.cmd` / `npx.cmd`。
 
 - 第一人称可见两只前爪（跟随毛色染色）：走路摆动、出爪挥击、哈气抬爪、缠斗交替前推、嚼口香糖时抬起。
 - 手机端：右上角 `☰ 菜单` 收拢视角 / 音效 / 事件 / 说明；帮助面板切换为单列并显示战绩称号；
-  手机端固定横屏：竖屏时显示「请把手机横过来」引导，横过来自动进入；点任意位置或「锁定横屏」会自动尝试全屏并锁定横屏
-  （Android Chrome 支持；系统不允许时会提示「无法自动锁定，请手动旋转手机」；iPhone Safari 需手动旋转，或「添加到主屏幕」以横屏全屏启动）。
+  手机端只有横屏：竖屏视口时整个舞台用 CSS 旋转 90° 始终以横屏布局显示（没有竖屏界面），触摸时自动尝试全屏并锁定系统横屏
+  （Android Chrome 支持；iPhone Safari 不支持方向锁定，舞台同样按横屏旋转，把手机横过来即可正常游玩，或「添加到主屏幕」启动）。
   横屏布局压扁 HUD、缩小摇杆与功能键、不横向溢出；
   触屏设备像素比上限 1.5，给更精细的模型留性能余量。
 - 桌面端保留指针锁；`Esc` 释放鼠标后可点 HUD 按钮（如 `？说明`）。
@@ -475,7 +475,7 @@ npm run test:garden:v02        # 13 项 v0.2 新能力验收（NPC 生态/互殴
 npm run test:garden:online     # 10 项联机双浏览器验收（默认打开 http://127.0.0.1:2567/garden.html）
 npm run test:garden:camera     # 9 项视角可转动验收（鼠标左右键拖动 / 触屏拖动 / 战斗环绕 / R 回正 / 第一人称）
 npm run test:garden:audio      # 9 项语音 / 音效验收（总线 / 脚步 / 居民台词 / 老吴 / 内个 / 语音开关）
-npm run test:garden:mobile     # 18 项手机横屏 + 竖屏引导验收
+npm run test:garden:mobile     # 18 项手机横屏 / 强制横屏舞台验收
 npm run build                  # tsc + Vite 多入口构建（index + garden）
 ```
 
@@ -636,7 +636,7 @@ cat-fight/
 │  ├─ garden-camera.mjs        v0.4 新增：9 项视角可转动验收
 │  ├─ garden-audio.mjs         v0.5 新增：13 项语音 / 音效 / 真实猫声验收
 │  ├─ gardenModels.test.ts     v0.6 新增：4 项角色建模单测
-│  └─ garden-mobile.mjs        18 项手机横屏 + 竖屏引导验收
+│  └─ garden-mobile.mjs        18 项手机横屏 / 强制横屏舞台验收
 ├─ client/public/sounds/cats/   v0.6 / v0.7：18 段真实猫咪录音（含 chatter_1~4 短音节）+ CREDITS.md（作者 / 来源 / 许可）
 ├─ docs/
 │  ├─ KUKU_P0_交付说明.md

@@ -1,6 +1,6 @@
 /**
  * 3D《幸福花园》手机横屏快速验收：
- * - 390×844 竖屏时显示「请把手机横过来」引导，转横屏后自动消失；
+ * - 只有横屏：390×844 竖屏时自动把舞台旋转成横屏（不再有竖屏界面）；转横屏后恢复原生布局；
  * - 844×390 横屏触屏视口下开始界面不横向溢出；
  * - 触屏摇杆真的能推动猫；
  * - 战斗 HUD 能显示，屏幕上的 Q 按钮能增加士气。
@@ -65,21 +65,33 @@ try {
   await page.waitForTimeout(400);
   await shot("garden-mobile-01-start-portrait.png");
 
-  const portrait = await page.evaluate(() => ({
-    coarse: window.matchMedia("(pointer: coarse)").matches,
-    gateVisible: getComputedStyle(document.getElementById("rotate-gate")).display !== "none",
-    portraitClass: document.documentElement.classList.contains("phone-portrait")
-  }));
-  check("手机竖屏时显示横屏引导", portrait.coarse && portrait.gateVisible && portrait.portraitClass, JSON.stringify(portrait));
-  check("横屏引导文案完整", (await page.locator("#rotate-gate").innerText()).includes("手机横过来"));
+  const portrait = await page.evaluate(() => {
+    const app = document.getElementById("app");
+    const rect = app.getBoundingClientRect();
+    return {
+      coarse: window.matchMedia("(pointer: coarse)").matches,
+      forced: document.documentElement.classList.contains("force-landscape"),
+      gateExists: Boolean(document.getElementById("rotate-gate")),
+      appTransform: getComputedStyle(app).transform,
+      aspect: window.__garden?.camera?.aspect ?? 0,
+      fills: Math.abs(rect.width - window.innerWidth) <= 1 && Math.abs(rect.height - window.innerHeight) <= 1
+    };
+  });
+  check(
+    "手机竖屏时自动旋转成横屏舞台（无竖屏界面）",
+    portrait.coarse && portrait.forced && !portrait.gateExists && portrait.appTransform !== "none" && portrait.aspect > 1.5,
+    JSON.stringify(portrait)
+  );
+  check("横屏舞台铺满竖屏视口", portrait.fills, JSON.stringify({ fills: portrait.fills }));
 
   await page.setViewportSize({ width: 844, height: 390 });
   await page.waitForTimeout(300);
   const rotated = await page.evaluate(() => ({
-    gateDisplay: getComputedStyle(document.getElementById("rotate-gate")).display,
-    portraitClass: document.documentElement.classList.contains("phone-portrait")
+    forced: document.documentElement.classList.contains("force-landscape"),
+    appTransform: getComputedStyle(document.getElementById("app")).transform,
+    aspect: window.__garden?.camera?.aspect ?? 0
   }));
-  check("手机转横屏后引导消失", rotated.gateDisplay === "none" && !rotated.portraitClass, JSON.stringify(rotated));
+  check("手机转横屏后恢复原生横屏布局", !rotated.forced && rotated.appTransform === "none" && rotated.aspect > 1.5, JSON.stringify(rotated));
   await shot("garden-mobile-01-start.png");
 
   const metrics = await page.evaluate(() => ({
@@ -215,7 +227,14 @@ try {
   // 竖屏时重新出现横屏引导。
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(300);
-  check("再次竖屏时重新显示横屏引导", await page.locator("#rotate-gate").isVisible());
+  check(
+    "再次竖屏时重新进入强制横屏舞台",
+    await page.evaluate(
+      () =>
+        document.documentElement.classList.contains("force-landscape") &&
+        getComputedStyle(document.getElementById("app")).transform !== "none"
+    )
+  );
   await shot("garden-mobile-06-portrait-gate.png");
 
   check("无 console error / pageerror", errors.length === 0, errors.slice(0, 4).join(" | "));
