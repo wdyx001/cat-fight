@@ -17,6 +17,8 @@ const rotateGate = document.getElementById("rotate-gate");
 const rotateLockBtn = document.getElementById("rotate-lock-btn");
 const orientationMq = window.matchMedia("(orientation: portrait)");
 let orientationLocked = false;
+let orientationLockFailed = false;
+let orientationLockPending = false;
 
 function isPhonePortrait(): boolean {
   return coarsePointer && window.innerHeight > window.innerWidth;
@@ -26,31 +28,70 @@ function syncOrientationGate(): void {
   const portrait = isPhonePortrait();
   document.documentElement.classList.toggle("phone-portrait", portrait);
   rotateGate?.classList.toggle("visible", portrait);
-  if (rotateLockBtn) rotateLockBtn.textContent = orientationLocked ? "已锁定横屏" : "锁定横屏";
+  if (rotateLockBtn) {
+    rotateLockBtn.textContent = orientationLocked
+      ? "已锁定横屏"
+      : orientationLockFailed
+        ? "无法自动锁定，请手动旋转手机"
+        : "锁定横屏";
+  }
 }
 
-/** 在用户点击的同一个任务里请求全屏并锁定横屏：Android Chrome 支持，iOS 自动退化为“请旋转手机”。 */
+/** 锁定横屏：优先直接锁方向（部分 Android WebView 支持），不行再请求全屏后锁定（Android Chrome）。 */
 async function lockLandscape(): Promise<boolean> {
-  if (!coarsePointer || orientationLocked) return orientationLocked;
-  try {
-    const root = document.documentElement;
-    if (!document.fullscreenElement && root.requestFullscreen) {
-      await root.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
-    }
-    const orientation = screen.orientation as unknown as { lock?: (o: string) => Promise<void> } | undefined;
-    if (orientation?.lock) {
+  if (!coarsePointer || orientationLocked || orientationLockPending) return orientationLocked;
+  orientationLockPending = true;
+  const orientation = screen.orientation as unknown as { lock?: (o: string) => Promise<void> } | undefined;
+  const tryLock = async (): Promise<boolean> => {
+    if (!orientation?.lock) return false;
+    try {
       await orientation.lock("landscape");
-      orientationLocked = true;
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  try {
+    // 1) 直接锁定（部分浏览器/WebView 不需要全屏）
+    orientationLocked = await tryLock();
+    // 2) 标准路径：用户手势内先全屏，再锁定横屏
+    if (!orientationLocked) {
+      try {
+        const root = document.documentElement;
+        if (!document.fullscreenElement && root.requestFullscreen) {
+          await root.requestFullscreen({ navigationUI: "hide" }).catch(() => undefined);
+        }
+      } catch {
+        // 全屏不可用（如 iOS Safari）
+      }
+      if (!orientationLocked && document.fullscreenElement) orientationLocked = await tryLock();
     }
   } catch {
     orientationLocked = false;
+  } finally {
+    orientationLockPending = false;
+    orientationLockFailed = !orientationLocked;
   }
   syncOrientationGate();
   return orientationLocked;
 }
 
 rotateLockBtn?.addEventListener("click", () => {
+  orientationLockFailed = false;
   void lockLandscape();
+});
+// 手机端：任意一次触摸/点击都尝试锁定横屏（必须在用户手势内发起）。
+if (coarsePointer) {
+  const autoLock = (): void => {
+    if (!orientationLocked) void lockLandscape();
+  };
+  document.addEventListener("pointerdown", autoLock, { passive: true });
+  document.addEventListener("touchend", autoLock, { passive: true });
+}
+document.addEventListener("fullscreenchange", () => {
+  // 退出全屏时浏览器会解除方向锁；重置状态，下次点击重新锁定。
+  if (!document.fullscreenElement && orientationLocked) orientationLocked = false;
+  syncOrientationGate();
 });
 window.addEventListener("resize", syncOrientationGate);
 window.addEventListener("orientationchange", syncOrientationGate);

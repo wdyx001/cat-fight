@@ -4,6 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="theme-color" content="#23402f" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>猫咪打架：幸福花园 · 3D 单机 / 联机</title>
     <link rel="stylesheet" href="/src/garden.css" />
@@ -16,7 +20,7 @@
         <div class="rotate-card">
           <div class="rotate-phone" aria-hidden="true"></div>
           <b id="rotate-title">请把手机横过来</b>
-          <span>本游戏手机端固定横屏游玩。把手机横过来会自动进入；也可以点下面按钮尝试锁定横屏（Android Chrome 支持自动锁定，iPhone 需要手动旋转）。</span>
+          <span>本游戏手机端固定横屏。点任意位置会自动尝试全屏并锁定横屏（Android Chrome 支持）；把手机横过来会自动进入。iPhone Safari 不支持方向锁定，请手动旋转，或「添加到主屏幕」后以全屏横屏启动。</span>
           <button id="rotate-lock-btn" class="rotate-lock-btn" type="button">锁定横屏</button>
         </div>
       </div>

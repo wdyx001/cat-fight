@@ -1,0 +1,17 @@
+{
+  "name": "猫咪打架：幸福花园",
+  "short_name": "幸福花园",
+  "start_url": "/garden.html",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0a09",
+  "theme_color": "#0b0a09",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

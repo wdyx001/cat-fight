@@ -28,7 +28,8 @@ const MIME: Record<string, string> = {
   ".ogg": "audio/ogg",
   ".oga": "audio/ogg",
   ".flac": "audio/flac",
-  ".webm": "video/webm"
+  ".webm": "video/webm",
+  ".webmanifest": "application/manifest+json"
 };
 
 /** 文本类静态资源做 br / gzip 压缩：经公网隧道（上行带宽窄）时首屏能快很多。 */
