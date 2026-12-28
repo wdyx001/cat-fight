@@ -2,5 +2,11 @@ node_modules
 dist
 artifacts
 .git
-*.log
+.gitignore
 .tmp-*
+.render-profile
+deploy
+tests
+tools
+docs
+*.log

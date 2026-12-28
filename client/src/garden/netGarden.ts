@@ -35,6 +35,23 @@ export function garden3dEndpoint(): string {
   return `${proto}//${window.location.host}`;
 }
 
+/**
+ * 房间码查询 API 的地址前缀。
+ * 默认与页面同源；如果通过 ?server=wss://xxx 指定了独立的云端服务器（例如静态页面 + 云端后端），
+ * 则把 ws(s) 地址换算成 http(s) 源，房间码查询也走那台服务器。
+ */
+export function garden3dHttpBase(): string {
+  const server = new URLSearchParams(window.location.search).get("server");
+  if (!server) return "";
+  try {
+    const url = new URL(server);
+    url.protocol = url.protocol === "wss:" ? "https:" : "http:";
+    return url.origin;
+  } catch {
+    return "";
+  }
+}
+
 export class GardenNet implements GardenNetBridge {
   private readonly client: Client;
   private room: Room | null = null;
@@ -82,7 +99,7 @@ export class GardenNet implements GardenNetBridge {
     this.setStatus("connecting", `正在查找房间 ${clean}…`);
     let roomId = "";
     try {
-      const res = await fetch(`/api/room-code/${encodeURIComponent(clean)}`, { cache: "no-store" });
+      const res = await fetch(`${garden3dHttpBase()}/api/room-code/${encodeURIComponent(clean)}`, { cache: "no-store" });
       if (!res.ok) throw new Error("not found");
       const data = (await res.json()) as { roomId?: string };
       if (!data.roomId) throw new Error("not found");

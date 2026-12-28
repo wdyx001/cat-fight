@@ -91,6 +91,23 @@ const camera = new THREE.PerspectiveCamera(58, initialViewport.width / Math.max(
 scene.add(camera);
 const audio = new GameAudio();
 const hud = new Hud();
+
+// GitHub Pages 只是静态托管：没有云端服务器时不提供联机入口（避免点了只报错）。
+// 如果网址带 ?server=wss://... 指定云端服务器，则联机仍然可用。
+if (
+  window.location.hostname.endsWith(".github.io") &&
+  !new URLSearchParams(window.location.search).get("server")
+) {
+  const onlineBtn = document.getElementById("start-online-btn") as HTMLButtonElement | null;
+  if (onlineBtn) {
+    onlineBtn.disabled = true;
+    const label = onlineBtn.querySelector("span");
+    if (label) label.textContent = "🌐 联机猫猫斗（需要云端服务器）";
+    const sub = onlineBtn.querySelector("b");
+    if (sub) sub.textContent = "当前是静态单机版；完整联机请使用云端服务器版";
+  }
+  document.querySelector(".room-join-row")?.classList.add("hidden");
+}
 const preview = new CatPreview(previewCanvas);
 preview.setAppearance(hud.getAppearance());
 const game = new Game(scene, world, hud, audio);
