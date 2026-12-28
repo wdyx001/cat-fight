@@ -89,6 +89,7 @@ def main() -> None:
     print(f"[ok] 游戏地址: {game_url}")
     print("[提示] 首次创建后 Space 需要 1-3 分钟构建镜像；构建完成后打开游戏地址即可。")
     print("[提示] 免费 Space 在 48 小时无访问后会休眠，首次访问等待约 30-60 秒唤醒。")
+    print("[重要] 2026-07 起 Hugging Face 的 Docker/Gradio Space 创建需要 PRO（$9/月）或 Team；免费账号只能建静态 Space。")
 
 
 if __name__ == "__main__":

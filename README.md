@@ -15,8 +15,10 @@
 > **永久云链接（2026-12-28 起，不依赖本地电脑）**
 > - 单机版（GitHub Pages，长期可用、电脑不用开机）：**https://wdyx001.github.io/cat-fight/garden.html**
 >   （静态托管，联机入口自动禁用，只玩单机；手机横屏强制旋转同样生效）
-> - 完整联机版（前端 + Colyseus WebSocket 服务器）：部署到 Hugging Face Spaces（免费 Docker Space、无需信用卡），
->   步骤见 [`docs/云部署.md`](docs/云部署.md)，一条命令：`HF_TOKEN=hf_xxx python tools/deploy-hf.py`。
+> - 完整联机版（前端 + Colyseus WebSocket 服务器）：推荐 **Render 免费 Web Service（无需信用卡，支持 WebSocket）**，
+>   一键部署链接：**https://render.com/deploy?repo=https://github.com/wdyx001/cat-fight**（仓库根目录已带 `render.yaml`）。
+>   亦可 Railway（免费档）/ 自己的云服务器；Hugging Face Docker Space 自 2026-07 起需 PRO（$9/月）。
+>   详见 [`docs/云部署.md`](docs/云部署.md)（含 `tools/deploy-hf.py`、`Dockerfile`、保活与各平台对比）。
 >   本地 Serveo 固定网址仍可用，但需要这台电脑开机并保持隧道窗口运行。
 
 > **v1.0（2026-12-21 凌晨）**：按用户给的参考视频 **BV1wX8d6gEb2 前 20 秒**（“老吴。啊囔囔囔囔…”）实测重做 Q / C：
